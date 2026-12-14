@@ -1,0 +1,231 @@
+{
+ "_why": "Describes each listing for the local image model (FLUX.2 klein 4B via mflux, Dec 2026). These make stand-in pictures of the kind of piece, not of a particular print; replace them with real photographs. Each entry is [what the object is, where the lifestyle shot sits].",
+ "wave-lamp": [
+  "a table lamp whose round shade is made of soft rippling wavy horizontal layers in warm ivory, glowing gently from inside",
+  "on a wooden bedside table in a cosy bedroom at dusk"
+ ],
+ "wine-bottle-holder": [
+  "a sculptural wine bottle holder that balances a single wine bottle at a steep angle, matte black with thin gold seam lines",
+  "on a dining sideboard next to two wine glasses"
+ ],
+ "bonsai-charging-dock": [
+  "a stylised bonsai tree charging stand in sage green and brown, with a smartphone resting on it, a smartwatch on one branch and earbuds case at the base",
+  "on a tidy home office desk"
+ ],
+ "car-garage-key-holder": [
+  "a small wall-mounted key holder shaped like a little car garage with a roller door half open, a small toy car parked inside and three key hooks along the bottom, pastel blue and ivory",
+  "mounted on a hallway wall by the front door with keys hanging from it"
+ ],
+ "fairy-door-shelf": [
+  "a tiny arched fairy door with a little step shelf below, mounted on a wall, holding a mini succulent pot, in soft green and cream",
+  "on a living-room wall beside a skirting board"
+ ],
+ "leaf-vine-magnet": [
+  "a flexible green leaf vine fridge magnet whose stems curve across the surface, many small leaves",
+  "climbing across a white fridge door in a kitchen"
+ ],
+ "hugging-couple-sculpture": [
+  "a smooth minimalist abstract sculpture of two figures embracing, matte white",
+  "on a bookshelf in a calm living room"
+ ],
+ "monstera-coaster-set": [
+  "a set of monstera leaf shaped coasters in green standing upright in a small terracotta-coloured pot like a plant",
+  "on a coffee table with one coaster holding a mug of tea"
+ ],
+ "lantern-grow-light-vase": [
+  "a lantern-shaped desk vase with a lattice frame and a small warm grow light above a leafy plant inside, matte white",
+  "on a home office desk by a window"
+ ],
+ "corner-staircase-decor": [
+  "a small decorative staircase that fits into the corner of a wall with a tiny door at the top, ivory",
+  "in the corner of a room near the ceiling line, with a tiny plant on a step"
+ ],
+ "herb-planter-set": [
+  "two round raised herb planters standing on slim tripod legs, sage green, with basil and mint growing",
+  "on a sunny kitchen windowsill"
+ ],
+ "banana-magnets": [
+  "a set of little yellow banana shaped fridge magnets",
+  "stuck on a white fridge door holding up a shopping list"
+ ],
+ "smart-table-lamp": [
+  "a table lamp with a patterned perforated geometric shade glowing soft purple and pink light",
+  "on a desk in a dim room, the pattern casting shadows on the wall"
+ ],
+ "garlic-night-lamp": [
+  "a night lamp shaped like a bulb of garlic in translucent white, glowing warm from inside",
+  "on a kitchen shelf at night"
+ ],
+ "pagoda-lamp": [
+  "a tiered pagoda shaped night lamp with five storeys, each storey glowing warm from inside, ivory",
+  "on a side table in a dim living room"
+ ],
+ "organic-shade-lamp": [
+  "a table lamp with a sculpted flowing organic wavy shade in white, glowing warm",
+  "on a sideboard in a modern living room"
+ ],
+ "vase-lamp": [
+  "a tall ribbed vase that also glows as a lamp from inside, dried flowers in the top, warm white",
+  "on a console table in the evening"
+ ],
+ "mandir-with-light": [
+  "a small tabletop North Indian style Hindu temple mandir with kalash tops on the shikhara and an arched gate, ivory and gold, lit warmly from inside",
+  "on a puja shelf with a brass diya and marigold flowers"
+ ],
+ "dragon-flame-lamp": [
+  "a lamp of a small dragon curled around a glowing orange flame, dark green dragon",
+  "on a bookshelf in a teenager's room at night"
+ ],
+ "marble-run": [
+  "a spiral marble run tower with a corkscrew track and colourful glass marbles rolling down, bright primary colours",
+  "on a playroom table with a child's hands reaching for a marble"
+ ],
+ "cactus-roll-up-chess": [
+  "a chess set with cactus-shaped pieces in green and white standing on a roll-up flexible chessboard",
+  "on a picnic blanket outdoors"
+ ],
+ "forest-chess": [
+  "a chess set where every chess piece is shaped like a small mushroom with a red or white cap, king and queen mushrooms taller with tiny crowns, standing on a square chessboard made of 64 small tree-log slices in light and dark wood",
+  "on a wooden table in a cosy room"
+ ],
+ "bamboo-travel-chess": [
+  "a compact travel chess set with a bamboo-look folding board and small pieces in natural tan and dark brown",
+  "on a train table by a window"
+ ],
+ "book-four-in-a-row": [
+  "a connect-four style game: an upright blue grid frame with 7 columns and 6 rows of round holes, some holes filled with red and yellow discs, hinged between two blue book-like covers that open out on either side as a stand",
+  "on a family games table mid-game"
+ ],
+ "bonsai-balance-game": [
+  "a stacking balance game shaped like a bonsai tree with small leaf pieces hung on its branches, green and brown",
+  "on a living-room coffee table with players' hands"
+ ],
+ "console-stand": [
+  "a horizontal stand holding a white games console lying flat, matte black stand",
+  "under a television on a media unit"
+ ],
+ "house-key-holder": [
+  "a wall key holder shaped like a little house with key hooks below and a glass test tube holding a plant cutting in water, white and pastel",
+  "on an entrance wall with keys hanging"
+ ],
+ "cactus-key-holder": [
+  "a wall-mounted cactus shape in green with pink flowers that are hooks, keys hanging from them",
+  "on a hallway wall by the door"
+ ],
+ "self-watering-planters": [
+  "two self-watering planters, each a pot sitting on a water reservoir base, white and terracotta, with leafy plants",
+  "on a sunny shelf by a window"
+ ],
+ "cloud-desk-planter": [
+  "a cloud-shaped self-watering desk planter in white with a small succulent on top",
+  "on a tidy desk beside a laptop"
+ ],
+ "desk-vase-drip-tray": [
+  "a small spiral-ribbed desk vase sitting in its own round tray, with a single green stem, beige",
+  "on a minimalist desk"
+ ],
+ "propagation-stand": [
+  "a stand holding three glass test tubes of water with plant cuttings growing roots, matte white stand",
+  "on a sunny windowsill"
+ ],
+ "tree-bark-planter": [
+  "a cylindrical planter with a realistic tree bark texture in brown, holding a leafy green plant",
+  "on a balcony floor among other plants"
+ ],
+ "mirror-bathroom-organiser": [
+  "a holder shaped like a single green monstera leaf mounted flat on a bathroom mirror, with small cup slots holding a toothbrush and toothpaste",
+  "attached to a bathroom mirror above a basin"
+ ],
+ "modern-flower-vases": [
+  "four modern vases in different geometric twisted shapes in pastel colours, a few flowers in them",
+  "on a sideboard in a bright living room"
+ ],
+ "shelf-sitters": [
+  "small cute figures that sit on the edge of a shelf with their legs dangling, pastel colours",
+  "sitting on the edge of a bookshelf"
+ ],
+ "flexible-heart": [
+  "a jointed articulated heart made of many small hinged segments, red",
+  "held loosely in an open hand, bending"
+ ],
+ "knitted-cactus-pots": [
+  "small cactus-shaped plant pots with a knitted texture, some with heart and smiley faces, green and pink",
+  "on a sunny windowsill with small succulents"
+ ],
+ "heart-string-art": [
+  "a large heart outline made of red string art wrapped tightly between many small pins on a square white board, the string criss-crossing to fill the heart, no letters, no words",
+  "hanging on a bedroom wall"
+ ],
+ "ice-cream-tub-holder": [
+  "a penguin-shaped sleeve that holds an ice cream tub, with spoon slots on the side, black and white",
+  "on a kitchen counter with spoons in the slots"
+ ],
+ "fruit-bowls": [
+  "two storage bowls, one shaped like an orange pumpkin with a lid and one like a slice of watermelon",
+  "on a kitchen counter holding snacks"
+ ],
+ "pista-bowl": [
+  "a two-part bowl with pistachios on top and a hidden compartment below for the shells, light green",
+  "on a coffee table with pistachios"
+ ],
+ "tree-trunk-dustbin": [
+  "a small dustbin shaped like a tree trunk with bark texture and a swing lid, brown",
+  "beside a desk on a wooden floor"
+ ],
+ "sharpener-dustbin": [
+  "a wastebasket shaped exactly like a giant classic pencil sharpener: a red rectangular block with ridged grip sides, a silver metal blade plate screwed on one face and a large round cone-shaped pencil hole, open at the top",
+  "beside a child's study desk"
+ ],
+ "cake-tissue-box": [
+  "a tissue box cover shaped like a slice of strawberry layer cake with a tissue coming out of the top, pink and cream",
+  "on a dressing table"
+ ],
+ "fruit-coasters": [
+  "a stack of coasters that together form a pineapple shape, yellow and green, one coaster set beside it",
+  "on a living-room coffee table"
+ ],
+ "cactus-toothpick-holder": [
+  "a little green cactus whose spines are wooden toothpicks stuck into it, in a small pot",
+  "on a dining table beside a plate of snacks"
+ ],
+ "bamboo-knife-block": [
+  "a knife block with a bamboo-stalk look, light green and tan, holding kitchen knives",
+  "on a kitchen counter"
+ ],
+ "wobble-penguins": [
+  "two small round penguin figures that wobble, black, white and orange",
+  "on a desk beside a pen pot"
+ ],
+ "led-tealight-holders": [
+  "three holders for LED tealights, one heart, one deer and one shaped like melting candles, white, each glowing",
+  "on a shelf in a dim room"
+ ],
+ "deer-wall-lamp": [
+  "a low-poly geometric stag head wall lamp in white with antlers, glowing warm from behind",
+  "mounted on a living-room wall at night"
+ ],
+ "bust-planter": [
+  "a planter shaped like a classical Greek marble head with plants growing from the top, white marble look",
+  "on a bookshelf"
+ ],
+ "spiral-wall-art": [
+  "a large spiral wall sculpture in gradient colours, layered rings forming a swirl",
+  "on a large living-room wall above a sofa"
+ ],
+ "kids-name-sign": [
+  "a colourful children's door sign of a pastel rainbow arch over two fluffy white clouds, with the short name ANU in big chunky rounded capital letters in red, blue and yellow",
+  "on a child's bedroom door"
+ ],
+ "cloud-piggy-bank": [
+  "a coin bank shaped like a fluffy white cloud (not an animal) with a rainbow arch on top and a coin slot in the cloud, no pig, no face",
+  "on a child's bedroom shelf"
+ ],
+ "orchid-diffuser": [
+  "an orchid flower sculpture with spinning leaves, holding an incense stick with a thin curl of smoke, pink and green",
+  "on a bedside table"
+ ],
+ "macaw-wall-piece": [
+  "a large colourful macaw parrot sculpture in red, blue and yellow",
+  "mounted on a living-room wall"
+ ]
+}
