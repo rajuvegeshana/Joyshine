@@ -26,9 +26,42 @@ async function get(path, ms = 3500) {
   } catch { return null; } finally { clearTimeout(t); }
 }
 
+/* Listings with AI stand-in photos in assets/img/products (<id>-1 white
+   background, <id>-2 in a room). Adding photos to a product needs a
+   signed-in owner, so instead the shop falls back to these files when a
+   product has no photos of its own; any photo uploaded in the panel wins.
+   The list is the ids in assets/img/products/tools/stand_in_prompts.json. */
+const STAND_INS = new Set([
+  'wave-lamp', 'wine-bottle-holder', 'bonsai-charging-dock',
+  'car-garage-key-holder', 'fairy-door-shelf', 'leaf-vine-magnet',
+  'hugging-couple-sculpture', 'monstera-coaster-set',
+  'lantern-grow-light-vase', 'corner-staircase-decor', 'herb-planter-set',
+  'banana-magnets', 'smart-table-lamp', 'garlic-night-lamp', 'pagoda-lamp',
+  'organic-shade-lamp', 'vase-lamp', 'mandir-with-light',
+  'dragon-flame-lamp', 'marble-run', 'cactus-roll-up-chess', 'forest-chess',
+  'bamboo-travel-chess', 'book-four-in-a-row', 'bonsai-balance-game',
+  'console-stand', 'house-key-holder', 'cactus-key-holder',
+  'self-watering-planters', 'cloud-desk-planter', 'desk-vase-drip-tray',
+  'propagation-stand', 'tree-bark-planter', 'mirror-bathroom-organiser',
+  'modern-flower-vases', 'shelf-sitters', 'flexible-heart',
+  'knitted-cactus-pots', 'heart-string-art', 'ice-cream-tub-holder',
+  'fruit-bowls', 'pista-bowl', 'tree-trunk-dustbin', 'sharpener-dustbin',
+  'cake-tissue-box', 'fruit-coasters', 'cactus-toothpick-holder',
+  'bamboo-knife-block', 'wobble-penguins', 'led-tealight-holders',
+  'deer-wall-lamp', 'bust-planter', 'spiral-wall-art', 'kids-name-sign',
+  'cloud-piggy-bank', 'orchid-diffuser', 'macaw-wall-piece'
+]);
+
+function standIn(p) {
+  if (p.photo || p.productImages?.length || !STAND_INS.has(p.id)) return;
+  p.productImages = [1, 2].map(n => `assets/img/products/${p.id}-${n}.jpg`);
+  p.photo = p.productImages[0];
+}
+
 /* rebuild a product's drawn art from the shared library, and
    normalise old variant format into the new options shape */
 function hydrate(p) {
+  standIn(p);
   if (p.artKey && window.ART && window.ART[p.artKey]) p.art = window.ART[p.artKey];
   if (!p.art && window.ART) p.art = window.ART.upload;
   if (window.S?.normaliseProduct) window.S.normaliseProduct(p);
