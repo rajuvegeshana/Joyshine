@@ -125,7 +125,7 @@ address. Same for `requests` and for unpublished `reviews`.
 such door in the project. It is fenced by Supabase's own limits: 25 MB, and a
 fixed list of types. Worth watching if it is ever abused.
 
-### The SQL files — all eight have been run
+### The SQL files — the first eight have been run
 
 1. `schema.sql` — settings
 2. `schema-2-catalogue.sql` — products, categories, orders, requests, reviews, posts
@@ -135,6 +135,8 @@ fixed list of types. Worth watching if it is ever abused.
 6. `schema-6-site-assets.sql` — widened `product-images` to take GIFs, fonts, Lottie JSON
 7. `schema-7-workshop.sql` — filaments, bills, expenses, `filament_left`, receipts bucket
 8. `schema-8-tidy.sql` — lets the owner delete an order or a request
+9. `schema-9-offers.sql` — discount codes, and `claim_offer`, which counts each use.
+   **Not yet run.** Codes work without it, but uses are not counted, so a maximum has no effect
 
 They are all safe to re-run. The panel checks which are in place: **Publish →
 Database setup → Check which are in place.**

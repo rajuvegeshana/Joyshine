@@ -1046,6 +1046,7 @@ async function paintOrders() {
           <div class="ad-list">
             ${(o.items || []).map(i => `<div><b>${esc(i.name)} × ${i.qty}</b><span>${esc(i.variant || '')}
               ${i.note ? '· ' + esc(i.note) : ''} · ${money(i.total)}</span></div>`).join('')}
+            ${o.totals?.off ? `<div><b>Code ${esc(o.totals.code)}</b><span>−${money(o.totals.off)}</span></div>` : ''}
             <div><b>Phone</b><span>${esc(o.customer?.phone)}</span></div>
             ${o.customer?.email ? `<div><b>Email</b><span>${esc(o.customer.email)}</span></div>` : ''}
             ${o.customer?.address ? `<div><b>Address</b><span>${esc(o.customer.address)},
@@ -1295,6 +1296,8 @@ async function applySheet() {
 }
 
 /* ---------- offers --------------------------------------- */
+/* days are Indian days, whatever clock the owner's laptop is on */
+const istDay = d => new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' });
 async function paintOffers() {
   const box = $('#offersCard');
   if (!box) return;
@@ -1314,7 +1317,10 @@ async function paintOffers() {
     <div class="ad-grid3">
       <label class="ad-field"><span>Minimum spend (₹)</span><input id="ofMin" type="number" min="0" value="0"></label>
       <label class="ad-field"><span>Max uses (blank = unlimited)</span><input id="ofMax" type="number" min="1"></label>
-      <label class="ad-field"><span>Expires</span><input id="ofEnds" type="date"></label>
+    </div>
+    <div class="ad-grid3">
+      <label class="ad-field"><span>Starts (blank = now)</span><input id="ofStarts" type="date"></label>
+      <label class="ad-field"><span>Last day (blank = no end)</span><input id="ofEnds" type="date"></label>
     </div>
     <button class="ad-btn ad-btn--primary" data-x="offeradd">Create code</button>
     ${!list.length ? '' : `<div class="ad-occ" style="margin-top:1rem">${list.map(o => `
@@ -1324,7 +1330,8 @@ async function paintOffers() {
           <span class="ad-pill ad-pill--clay">${o.kind === 'amount' ? money(o.value) : o.value + '%'} off</span>
           ${o.min_spend > 0 ? `<span class="ad-o__when">over ${money(o.min_spend)}</span>` : ''}
           <span class="ad-o__when">${o.uses}${o.max_uses ? ' / ' + o.max_uses : ''} used</span>
-          ${o.ends_at ? `<span class="ad-o__when">until ${new Date(o.ends_at).toLocaleDateString('en-IN')}</span>` : ''}
+          ${o.starts_at ? `<span class="ad-o__when">from ${istDay(o.starts_at)}</span>` : ''}
+          ${o.ends_at ? `<span class="ad-o__when">${Date.now() > +new Date(o.ends_at) ? 'ended' : 'until'} ${istDay(o.ends_at)}</span>` : ''}
           <button class="ad-o__more" data-x="offertoggle">${o.active ? 'Pause' : 'Resume'}</button>
           <button class="ad-o__more" data-x="offerdel">Delete</button>
         </div>
@@ -1454,14 +1461,19 @@ function wire(t) {
   if (act === 'offeradd') {
     const code = $('#ofCode').value.trim().toUpperCase();
     if (!code) { toast('Give the code a name'); return true; }
-    const ends = $('#ofEnds').value;
+    const starts = $('#ofStarts').value, ends = $('#ofEnds').value;
+    const value = +$('#ofValue').value || 0;
+    if (value <= 0) { toast('Give the code a value above 0'); return true; }
+    if ($('#ofKind').value === 'percent' && value > 100) { toast('A percentage cannot be over 100'); return true; }
+    if (starts && ends && ends < starts) { toast('The last day is before the start'); return true; }
     CLOUD.upsert('offers', {
-      code, kind: $('#ofKind').value, value: +$('#ofValue').value || 0,
+      code, kind: $('#ofKind').value, value,
       min_spend: +$('#ofMin').value || 0,
       max_uses: $('#ofMax').value ? +$('#ofMax').value : null,
-      ends_at: ends ? new Date(ends + 'T23:59:59').toISOString() : null,
+      starts_at: starts ? new Date(starts + 'T00:00:00+05:30').toISOString() : null,
+      ends_at: ends ? new Date(ends + 'T23:59:59+05:30').toISOString() : null,
       active: true,
-    }).then(() => { toast(code + ' created'); paintOffers(); })
+    }, 'code').then(() => { toast(code + ' created'); paintOffers(); })
       .catch(e => toast(e.message));
     return true;
   }

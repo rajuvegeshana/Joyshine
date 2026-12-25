@@ -113,13 +113,19 @@ function welcome() {
 let applied = null;
 try { applied = JSON.parse(localStorage.getItem(OFFER) || 'null'); } catch {}
 
-async function check(code) {
-  code = String(code || '').trim().toUpperCase();
-  if (!code) throw new Error('Type a code first');
-  if (!on()) throw new Error('Codes are not set up yet');
-
-  const r = await fetch(`${base()}/rest/v1/offers?code=eq.${encodeURIComponent(code)}&select=*`, { headers: head() });
-  const [o] = await r.json().catch(() => []);
+/* ask the database about a code. Throws a sentence the customer can
+   read; err.offline marks "could not ask", which is not the same as
+   "the code is bad". */
+async function lookup(code) {
+  let rows;
+  try {
+    const r = await fetch(`${base()}/rest/v1/offers?code=eq.${encodeURIComponent(code)}&select=*`, { headers: head() });
+    if (!r.ok) throw 0;
+    rows = await r.json();
+  } catch {
+    throw Object.assign(new Error('Could not check that code just now. Try again in a moment.'), { offline: true });
+  }
+  const [o] = rows;
   if (!o) throw new Error('That code is not recognised');
   if (!o.active) throw new Error('That code is no longer active');
 
@@ -128,9 +134,35 @@ async function check(code) {
   if (o.ends_at && now > +new Date(o.ends_at)) throw new Error('That code has expired');
   if (o.max_uses != null && o.uses >= o.max_uses) throw new Error('That code has been fully claimed');
 
-  applied = { code: o.code, kind: o.kind, value: +o.value, min: +o.min_spend, label: o.label || '' };
-  try { localStorage.setItem(OFFER, JSON.stringify(applied)); } catch {}
-  return applied;
+  return { code: o.code, kind: o.kind, value: +o.value, min: +o.min_spend, label: o.label || '' };
+}
+
+function keep(o) {
+  applied = o;
+  try { localStorage.setItem(OFFER, JSON.stringify(o)); } catch {}
+  return o;
+}
+
+async function check(code) {
+  code = String(code || '').trim().toUpperCase();
+  if (!code) throw new Error('Type a code first');
+  if (!on()) throw new Error('Codes are not set up yet');
+  return keep(await lookup(code));
+}
+
+/* A code stays in the browser between visits, so it can expire or be
+   paused while it sits there. Ask again before money is involved.
+   Returns '' if all is well, or the reason the code was dropped.
+   Throws only when the shop could not be reached. */
+async function recheck() {
+  if (!applied) return '';
+  const was = applied.code;
+  try { keep(await lookup(was)); return ''; }
+  catch (e) {
+    if (e.offline) throw e;
+    clear();
+    return `${was}: ${e.message}`;
+  }
 }
 
 function clear() {
@@ -163,5 +195,5 @@ function start() {
   ping();
 }
 
-return { start, check, clear, discount, claim, get applied() { return applied; } };
+return { start, check, recheck, clear, discount, claim, get applied() { return applied; } };
 })();

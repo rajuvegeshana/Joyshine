@@ -177,7 +177,8 @@ async function req(method, path, body, retried = false) {
 }
 
 const rows    = path            => req('GET', path);
-const upsert  = (table, body)   => req('POST', `${table}?on_conflict=id`, Array.isArray(body) ? body : [body]);
+/* key: the column that identifies a row. `offers` has no id, only its code. */
+const upsert  = (table, body, key = 'id') => req('POST', `${table}?on_conflict=${key}`, Array.isArray(body) ? body : [body]);
 const update  = (table, q, b)   => req('PATCH', `${table}?${q}`, b);
 const remove  = (table, q)      => req('DELETE', `${table}?${q}`);
 

@@ -423,7 +423,10 @@ html, body { overflow-x: clip; }
   padding: .55rem .8rem; border-radius: var(--r-s);
   background: var(--save-bg); color: var(--save-ink); font-size: .84rem;
 }
+.codeon--wait { background: var(--surface); color: inherit; border: var(--border-w) dashed var(--line-strong); }
 .codeon b { font-family: var(--font-display); }
+.codesay { margin: -.4rem 0 .9rem; font-size: .84rem; font-weight: 600; }
+.codesay:empty { display: none; }
 .codeon button { margin-left: auto; background: none; border: 0; cursor: pointer; color: inherit; text-decoration: underline; font-size: .78rem; }
 
 /* ===== consent notice ==================================== */

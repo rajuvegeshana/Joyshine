@@ -162,7 +162,11 @@ function arrange(occ) {
 /* ---- writing an order or a request from the shop ----------
    Anyone may insert; nobody may read them back. Failing here
    must never block the customer, so every error is swallowed
-   and the WhatsApp or Razorpay flow carries on regardless.    */
+   and the WhatsApp or Razorpay flow carries on regardless.
+
+   Prefer must stay return=minimal. Asking for the row back makes
+   Postgres check the read rule too, visitors have none, and the
+   whole insert is refused — silently, because of the above.    */
 const ref = p => p + '-' + Date.now().toString(36).toUpperCase().slice(-6);
 
 async function post(table, row) {
@@ -170,11 +174,10 @@ async function post(table, row) {
   try {
     const r = await fetch(`${base()}/rest/v1/${table}`, {
       method: 'POST',
-      headers: { ...head(), 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      headers: { ...head(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify(row),
     });
-    if (!r.ok) return null;
-    return (await r.json())[0] || null;
+    return r.ok ? row : null;
   } catch { return null; }
 }
 

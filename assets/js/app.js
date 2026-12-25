@@ -494,13 +494,13 @@ function paintCart(pop = true) {
   const oc = window.PROMO.applied;
   foot.hidden = false;
   foot.innerHTML = `
-    ${oc ? `<div class="codeon">Code <b>${esc(oc.code)}</b> applied
-        ${t.off ? '' : `<span>\u2014 ${esc(t.offerWhy)}</span>`}
+    ${oc ? `<div class="codeon${t.off ? '' : ' codeon--wait'}"><span>${t.off ? `Code <b>${esc(oc.code)}</b> applied` : esc(t.offerWhy)}</span>
         <button id="dropCode">Remove</button></div>`
       : `<form class="codebox" id="codeForm">
-           <input id="codeIn" placeholder="Discount code" autocomplete="off">
+           <input id="codeIn" placeholder="Discount code" aria-label="Discount code" aria-describedby="codeSay" autocomplete="off">
            <button class="btn btn--ghost btn--sm" type="submit">Apply</button>
-         </form>`}
+         </form>
+         <p class="codesay" id="codeSay" role="alert">${esc(codeNote)}</p>`}
     <div class="totals">
       <div><span>Subtotal</span><span class="num">${money(t.sub)}</span></div>
       ${t.off ? `<div class="free"><span>Code ${esc(t.code)}</span><span class="num">&minus;${money(t.off)}</span></div>` : ''}
@@ -514,6 +514,39 @@ function paintCart(pop = true) {
       <button class="btn btn--wa btn--block" id="waCart">${I.wa}Order on WhatsApp</button>
     </div>`;
   badge(pop);
+}
+
+/* ---- discount code --------------------------------------- */
+let codeNote = '';     // why the last code did not work, shown under the box
+
+async function applyCode() {
+  const btn = $('#codeForm button'), typed = $('#codeIn').value;
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Checking…';
+  codeNote = '';
+  try { await window.PROMO.check(typed); }
+  catch (e) { codeNote = e.message; }
+  paintCart(false);
+  if (codeNote) { const el = $('#codeIn'); if (el) { el.value = typed; el.focus(); } return; }
+  const t = S.totals(S.cart);
+  if (t.off) toast(`${t.code} applied — you save ${money(t.off)}`, I.check);
+}
+
+/* Ask the shop about the applied code again. True means carry on with
+   the total already on screen; false means it changed, or could not be
+   checked, and the customer has been told. */
+async function codeStillGood(items) {
+  if (!window.PROMO.applied) return true;
+  const before = S.totals(items).grand;
+  let why = '';
+  try { why = await window.PROMO.recheck(); }
+  catch (e) { toast(e.message, I.info, 6000); return false; }
+  const now = S.totals(items).grand;
+  if (why) codeNote = why;
+  if (why || now !== before) paintCart(false);
+  if (now === before) return true;
+  toast(`${why ? why + '.' : 'Your code has changed.'} The total is now ${money(now)}.`, I.info, 7000);
+  return false;
 }
 
 /* ===== PANELS ============================================= */
@@ -583,10 +616,14 @@ let waItems = [];
 
 function openWA(items) {
   waItems = items;
-  const t = S.totals(items);
-  $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${money(t.grand)}`;
+  waTotal();
   buildOrderPreview(); validateOrder(false);
   openPanel('#waPanel');
+}
+
+function waTotal() {
+  const t = S.totals(waItems);
+  $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${money(t.grand)}`;
 }
 
 const F = () => ({
@@ -734,6 +771,7 @@ function orderMessage() {
   });
   L.push('', `Subtotal: ${money(t.sub)}`);
   if (t.saved) L.push(`Bulk savings: -${money(t.saved)}`);
+  if (t.off) L.push(`Code ${t.code}: -${money(t.off)}`);
   L.push(`Shipping: ${t.free ? 'Free' : money(t.ship)}`, `*Total: ${money(t.grand)}*`, '');
   L.push(`*${f.mode}*`, f.name || '-', f.phone || '-');
   if (f.email) L.push(f.email);
@@ -748,12 +786,18 @@ function orderMessage() {
 }
 const buildOrderPreview = () => { $('#waPreview').textContent = orderMessage(); };
 
-function sendOrder() {
+let sending = false;
+async function sendOrder() {
+  if (sending) return;
   if (!validateOrder(true)) { $('[aria-invalid="true"]')?.focus(); toast('A few fields still need you', I.info); return; }
+  sending = true;
+  const good = await codeStillGood(waItems);
+  sending = false;
+  if (!good) { waTotal(); buildOrderPreview(); return; }
   S.write(S.K.buyer, F());
   const wt = S.totals(waItems);
   recordOrder('whatsapp', waItems, wt, null, F());
-  window.PROMO.claim();
+  if (wt.off) window.PROMO.claim();
   GA.event('purchase', { transaction_id: 'WA-' + Date.now().toString(36), currency: CFG.currency,
     value: wt.grand, shipping: wt.ship, coupon: wt.code || undefined, affiliation: 'whatsapp',
     items: waItems.map(it => GA.item(S.byId(it.id), it.qty, S.variantText(S.byId(it.id), it.v))) });
@@ -913,13 +957,15 @@ function loadRazorpay() {
 }
 
 async function pay(items, btn) {
-  const t = S.totals(items);
-  if (!t.grand) return;
+  if (!S.totals(items).grand) return;
   if (!CFG.razorpay.keyId || CFG.razorpay.keyId.includes('REPLACE_ME')) {
     toast('Add your Razorpay Key ID in assets/js/config.js', I.info, 5500); return;
   }
   const label = btn && btn.innerHTML;
   if (btn) { btn.disabled = true; btn.innerHTML = 'Opening Razorpay…'; }
+  if (!await codeStillGood(items)) { if (btn) { btn.disabled = false; btn.innerHTML = label; } return; }
+  /* fixed here: what is charged, shown and recorded is this one total */
+  const t = S.totals(items);
   try { await loadRazorpay(); }
   catch { if (btn) { btn.disabled = false; btn.innerHTML = label; } toast('Razorpay needs an internet connection', I.info); return; }
 
@@ -929,10 +975,10 @@ async function pay(items, btn) {
     key: CFG.razorpay.keyId, amount: t.grand * 100, currency: CFG.currency,
     name: CFG.brand.name, description: summary.slice(0, 250),
     prefill: { name: buyer.name || '', contact: buyer.phone || '', email: buyer.email || '' },
-    notes: { items: summary.slice(0, 250), shipping: String(t.ship) },
+    notes: { items: summary.slice(0, 250), shipping: String(t.ship), ...(t.code ? { coupon: `${t.code} -${t.off}` } : {}) },
     theme: { color: CFG.razorpay.themeColor },
     modal: { ondismiss: () => { if (btn) { btn.disabled = false; btn.innerHTML = label; } } },
-    handler: r => { if (btn) { btn.disabled = false; btn.innerHTML = label; } paid(r.razorpay_payment_id, items); },
+    handler: r => { if (btn) { btn.disabled = false; btn.innerHTML = label; } paid(r.razorpay_payment_id, items, t); },
   };
   if (CFG.razorpay.orderEndpoint) {
     try {
@@ -945,8 +991,12 @@ async function pay(items, btn) {
   new window.Razorpay(opts).open();
 }
 
-function paid(paymentId, items) {
-  const t = S.totals(items);
+const settled = new Set();     // payment ids already recorded
+function paid(paymentId, items, t) {
+  if (settled.has(paymentId)) return;
+  settled.add(paymentId);
+  recordOrder('razorpay', items, t, paymentId);
+  if (t.off) { window.PROMO.claim(); window.PROMO.clear(); }
   const fromCart = items === S.cart;
   const lines = items.map(it => { const p = S.byId(it.id); return `${p.name} × ${it.qty}`; });
   if (fromCart) S.clearCart();
@@ -981,7 +1031,8 @@ function recordOrder(channel, items, totals, paymentId, buyer) {
       return { id: it.id, name: p.name, qty: it.qty, variant: S.variantText(p, it.v),
                note: it.note || '', options: it.opts || null, unit: l.unit, total: l.net };
     }),
-    totals: { sub: totals.sub, saved: totals.saved, ship: totals.ship, grand: totals.grand, count: totals.count },
+    totals: { sub: totals.sub, saved: totals.saved, ship: totals.ship, grand: totals.grand, count: totals.count,
+              code: totals.code || '', off: totals.off || 0 },
     customer: { name: who.name || '', phone: who.phone || '', email: who.email || '',
                 address: addrLine(who) || who.addr || '', landmark: who.mark || '', city: who.city || '',
                 pin: who.pin || '', state: who.state || '', mode: who.mode || '', notes: who.notes || '' },
@@ -1097,7 +1148,12 @@ async function boot() {
 
     const sw = t.closest('.themer button'); if (sw) return setTheme(sw.dataset.set, true);
     if (t.closest('#openSearch') || t.closest('[data-opensearch]')) { e.preventDefault(); return openSearch(); }
-    if (t.closest('#openCart')) { e.preventDefault(); return openPanel('#cartPanel'); }
+    if (t.closest('#openCart')) {
+      e.preventDefault(); openPanel('#cartPanel');
+      /* offline is fine here: it is checked again before ordering */
+      window.PROMO.recheck().then(why => { if (why) { codeNote = why; paintCart(false); } }).catch(() => {});
+      return;
+    }
     if (t.closest('#scrim') || t.closest('[data-close]')) { if (t.closest('a')) { closePanels(); return; } e.preventDefault?.(); return closePanels(); }
     if (t.closest('[data-closepanel]')) return closePanels();
 
@@ -1189,7 +1245,7 @@ async function boot() {
     if (t.closest('#waCart')) { closePanels(); return setTimeout(() => openWA(S.cart), 250); }
     if (t.closest('#waSend')) return sendOrder();
     if (t.closest('#f_locate')) return locateMe();
-    if (t.closest('#dropCode')) { window.PROMO.clear(); paintCart(); toast('Code removed'); return; }
+    if (t.closest('#dropCode')) { window.PROMO.clear(); codeNote = ''; paintCart(); toast('Code removed'); return; }
 
     if (t.closest('#engQuote') || t.closest('#engQuote2')) {
       return openWhatsApp(`*${CFG.engineering.whatsappGreeting}*\n\n` +
@@ -1234,6 +1290,7 @@ async function boot() {
     if (e.target.id === 'waForm') sendOrder();
     if (e.target.id === 'customForm') sendCustom();
     if (e.target.id === 'searchForm') goSearch($('#q').value);
+    if (e.target.id === 'codeForm') applyCode();
   });
 
   addEventListener('keydown', e => {

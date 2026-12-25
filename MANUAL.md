@@ -284,8 +284,8 @@ you publish it. Nothing appears on the shop until you say so.
   cut-off.
 - **Welcome popup** — shown once to each new visitor, never again on that
   browser. You write the headline, the body, the code and the button.
-- **Discount codes** — set the amount or percentage, a minimum spend, an expiry
-  date, and a maximum number of uses.
+- **Discount codes** — set the amount or percentage, a minimum spend, a first
+  and last day, and a maximum number of uses.
 - **Search engines** — the title and description Google shows, and the picture
   that appears when someone shares your link on WhatsApp.
 - **Visitors** — how many people opened the shop, counted once per browser per

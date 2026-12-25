@@ -984,7 +984,7 @@ document.addEventListener('click', e => {
     Promise.all([
       probe('settings', 'settings?select=id&limit=1', 'schema.sql'),
       probe('products', 'products?select=id&limit=1', 'schema-2-catalogue.sql'),
-      probe('offers', 'offers?select=code&limit=1', 'schema-3-media-reviews.sql'),
+      probe('offers', 'offers?select=code&limit=1', 'schema-9-offers.sql'),
       probe('product_sales', 'product_sales?select=product_id&limit=1', 'schema-5-reviews-sales.sql'),
       probe('reviews.pinned', 'reviews?select=pinned&limit=1', 'schema-5-reviews-sales.sql'),
     ]).then(async rows => {
