@@ -9,7 +9,7 @@ Last written: 13 October 2026.
 
 ## 1. What Joyshine is
 
-A 3D-printing business in Hyderabad, run by one person. It prints and sells
+A 3D-printing business in Bangalore, run by one person. It prints and sells
 small things — puja pieces, lamps, keychains, desk objects, kids' toys,
 personalised gifts — and also takes custom work: send a photo, an STL, a
 MakerWorld link or just an idea, and get a quote.
