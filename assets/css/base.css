@@ -102,9 +102,9 @@ section { position: relative; }
 }
 
 .logo { display: flex; align-items: center; gap: .6rem; margin-right: auto; }
-.logo__mark { width: 34px; height: 34px; flex: none; }
-.logo__mark path { fill: var(--brand); }
-.logo__mark .h { fill: var(--accent); }
+/* larger than the lettering needs, because the unicorn has far more
+   detail than a plain shape and turns to mush any smaller */
+.logo__mark { width: 44px; height: 44px; flex: none; object-fit: contain; }
 .logo__word {
   font-family: var(--font-display);
   font-weight: var(--display-weight);
@@ -137,7 +137,7 @@ section { position: relative; }
   .nav { display: none; }
   .logo { margin-right: auto; gap: .45rem; }
   .logo__word { font-size: 1.02rem; }
-  .logo__mark { width: 24px; height: 24px; }
+  .logo__mark { width: 36px; height: 36px; }
   .cartbtn__t { display: none; }
   .cartbtn { padding-inline: .6rem; }
   .topbar .iconbtn, .topbar .cartbtn { min-height: 38px; }
