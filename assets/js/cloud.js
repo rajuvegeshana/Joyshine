@@ -67,9 +67,11 @@ const signedIn = () => !!session?.access_token;
 
 /* ---- forgot password ------------------------------------- */
 async function sendRecovery(email, redirectTo) {
-  const r = await fetch(`${base()}/auth/v1/recover`, {
-    method: 'POST', headers: headers(),
-    body: JSON.stringify(redirectTo ? { email, redirect_to: redirectTo } : { email }),
+  /* redirect_to is read from the address, not the body. In the body it is
+     ignored, and the emailed link opens the shop instead of this panel. */
+  const back = redirectTo ? '?redirect_to=' + encodeURIComponent(redirectTo) : '';
+  const r = await fetch(`${base()}/auth/v1/recover${back}`, {
+    method: 'POST', headers: headers(), body: JSON.stringify({ email }),
   });
   if (!r.ok) {
     const d = await r.json().catch(() => ({}));
