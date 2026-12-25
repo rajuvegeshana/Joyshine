@@ -285,13 +285,12 @@ function home() {
    policy pages are published; card payment only once a live Razorpay key is set. */
 function trustItems() {
   const L = CFG.legal || {};
-  const payLive = CFG.razorpay?.keyId && !/REPLACE_ME/.test(CFG.razorpay.keyId);
   return [
     [esc(CFG.brand.origin), 'Designed and printed here'],
     ['Made to order', L.dispatchDays ? `Dispatched in ${esc(L.dispatchDays)} working days` : 'Printed after you order'],
     [`Free over ${money(CFG.shipping.freeAbove)}`, `Flat ${money(CFG.shipping.flat)} below that`],
     L.published && L.returnDays ? [`${esc(L.returnDays)}-day returns`, 'On unused shelf items'] : null,
-    payLive ? ['UPI, card, netbanking', 'Checkout by Razorpay'] : null,
+    S.canPay() ? ['UPI, card, netbanking', 'Checkout by Razorpay'] : null,
     ['Order on WhatsApp', '<span id="waNumber2"></span>'],
   ].filter(Boolean);
 }
@@ -522,6 +521,9 @@ function product(id, sel) {
              options on WhatsApp, rather than the custom-file form */
           : p.quote
           ? `<button class="btn btn--wa btn--block" id="pdpAsk">${ico('wa')}Ask for a price on WhatsApp</button>`
+          : !S.canPay()
+          ? `<button class="btn btn--pay btn--block" id="pdpAdd"${status === 'out-of-stock' ? ' disabled' : ''}>Add to cart</button>
+             <button class="btn btn--wa btn--block" id="pdpWa">${ico('wa')}Order on WhatsApp</button>`
           : `<button class="btn btn--pay" id="pdpBuy"${status === 'out-of-stock' ? ' disabled' : ''}>${ico('bolt')}Buy now</button>
              <button class="btn btn--wa" id="pdpWa">${ico('wa')}Order on WhatsApp</button>
              <button class="btn btn--ghost btn--block" id="pdpAdd"${status === 'out-of-stock' ? ' disabled' : ''}>Add to cart</button>`}
@@ -734,7 +736,9 @@ function wishlist() {
 
 const FAQ = [
   ['Orders', [
-    ['How do I order?', 'Two ways. Buy now takes you straight to Razorpay for UPI, card, wallet or netbanking. Or press the WhatsApp button — fill in your address here and we hand you a ready-made message to send us.'],
+    /* a function, so it is read after the owner's settings have loaded */
+    ['How do I order?', () => !S.canPay() ? 'On WhatsApp. Add what you like to your cart, press Order on WhatsApp and fill in your address. We hand you a ready-made message to send us.'
+      : 'Two ways. Buy now takes you straight to Razorpay for UPI, card, wallet or netbanking. Or press the WhatsApp button — fill in your address here and we hand you a ready-made message to send us.'],
     ['How can I track my order?', 'We send the courier tracking link on WhatsApp the day it ships. Reply to that thread any time for an update.'],
   ]],
   ['Custom printing', [
@@ -763,7 +767,7 @@ function faq() {
   return `<section class="band band--tight wrap">
     <div class="headrow"><div><p class="eyebrow r">Help</p><h2 class="r" style="--d:60ms">Questions, answered plainly.</h2></div></div>
     ${FAQ.map(([sec, qs]) => `<div class="faqsec r"><h3>${esc(sec)}</h3><div class="acc">
-      ${qs.map(([q, a]) => `<details><summary>${esc(q)}</summary><div>${esc(a)}</div></details>`).join('')}
+      ${qs.map(([q, a]) => `<details><summary>${esc(q)}</summary><div>${esc(typeof a === 'function' ? a() : a)}</div></details>`).join('')}
     </div></div>`).join('')}
     <div class="note r" style="margin-top:2rem">${ico('wa')}<span>Still stuck? Message us on WhatsApp — <b id="waNumber"></b> — and a human replies.</span></div>
   </section>`;

@@ -272,6 +272,10 @@ function totals(items) {
   };
 }
 
+/* Online payment exists only once a real Razorpay Key ID is set. Until then
+   nothing on the shop offers it; add the key and every button comes back. */
+const canPay = () => { const k = CFG.razorpay?.keyId; return !!k && !k.includes('REPLACE_ME'); };
+
 /* ---- queries --------------------------------------------- */
 const has = (p, tag) => (p.tags || []).includes(tag);
 const inStockList = () => window.PRODUCTS.filter(p => !p.hidden);
@@ -322,7 +326,7 @@ return {
   variantEntry, variantPrice, variantStatus, variantProcessingTime,
   variantImages, variantPhoto, fromPrice,
   key, add, setQty, removeAt, clearCart, toLater, fromLater, inWish, toggleWish,
-  sawProduct, sawSearch, lineTotal, totals, rail, search, has, POPULAR,
+  sawProduct, sawSearch, lineTotal, totals, canPay, rail, search, has, POPULAR,
   get cart() { return cart; }, get wish() { return wish; }, get later() { return later; },
   get recent() { return recent; }, get seen() { return seen; },
 };

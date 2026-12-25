@@ -254,6 +254,7 @@ function fillBrand(root = document) {
   $$('[data-email]', root).forEach(el => { el.href = 'mailto:' + CFG.brand.email; el.textContent = CFG.brand.email; });
   const pretty = '+' + CFG.whatsapp.number.replace(/^(\d{2})(\d{5})(\d+)$/, '$1 $2 $3');
   ['#waNumber', '#waNumber2', '#waNumber3'].forEach(s => { const e = $(s, root) || $(s); if (e) e.textContent = pretty; });
+  const by = $('#payBy'); if (by) by.hidden = !S.canPay();
   const call = $('#waCall'); if (call) call.href = 'tel:+' + CFG.whatsapp.number;
 }
 
@@ -510,7 +511,7 @@ function paintCart(pop = true) {
       <div class="grand"><span>Total</span><b class="num">${money(t.grand)}</b></div>
     </div>
     <div style="display:grid;gap:.5rem">
-      <button class="btn btn--pay btn--block" id="payCart">${I.bolt}Pay ${money(t.grand)} with Razorpay</button>
+      ${S.canPay() ? `<button class="btn btn--pay btn--block" id="payCart">${I.bolt}Pay ${money(t.grand)} with Razorpay</button>` : ''}
       <button class="btn btn--wa btn--block" id="waCart">${I.wa}Order on WhatsApp</button>
     </div>`;
   badge(pop);
@@ -958,9 +959,7 @@ function loadRazorpay() {
 
 async function pay(items, btn) {
   if (!S.totals(items).grand) return;
-  if (!CFG.razorpay.keyId || CFG.razorpay.keyId.includes('REPLACE_ME')) {
-    toast('Add your Razorpay Key ID in assets/js/config.js', I.info, 5500); return;
-  }
+  if (!S.canPay()) { toast('Online payment is not available yet. Please order on WhatsApp.', I.info, 5500); return; }
   const label = btn && btn.innerHTML;
   if (btn) { btn.disabled = true; btn.innerHTML = 'Opening Razorpay…'; }
   if (!await codeStillGood(items)) { if (btn) { btn.disabled = false; btn.innerHTML = label; } return; }
