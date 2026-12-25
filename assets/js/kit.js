@@ -19,7 +19,7 @@ const K = {
   clay: {
     words: { browse: 'Every shelf, one little studio.', strip: 'Pressed, sanded, packed by hand', empty: 'Nothing here yet — the shelf is waiting.' },
     note: 'Pressed soft, printed slow',
-    hud: 'Nova bust',
+    hud: 'Unicorn',
     count: 9,
     motif: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="var(--art-2)" opacity=".5"/><circle cx="14" cy="14" r="5" fill="var(--sheen)" opacity=".7"/></svg>',
     spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5L10 13l-6.5-2L10 9z"/></svg>',

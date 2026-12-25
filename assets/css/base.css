@@ -230,6 +230,34 @@ section { position: relative; }
 }
 .printer__hud b { color: var(--ink-strong); font-family: var(--font-display); }
 
+/* the three.js hero (hero3d.js). The drawn piece is hidden while the library
+   loads and comes back if it cannot. */
+.printer--wait .printer__art, .printer--wait .printer__nozzle, .printer--wait .printer__hud,
+.printer--3d .printer__art, .printer--3d .printer__nozzle, .printer--3d .printer__bed,
+.printer--3d .sparkles { display: none; }
+.printer__3d {
+  /* stops short of the bottom so the caption never sits on the machine */
+  position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - 2.4rem); display: block;
+  cursor: grab; touch-action: pan-y; animation: hero3dIn .9s var(--ease) both;
+}
+.printer__3d:active { cursor: grabbing; }
+.printer--3d .printer__hud { pointer-events: none; }
+.printer--3d .printer__hud i { font-style: normal; }
+.printer__link {
+  pointer-events: auto; color: var(--ink-strong); font-family: var(--font-display);
+  text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px;
+}
+@media (min-width: 980px) { .hero .printer--3d, .hero .printer--wait { max-width: 540px; aspect-ratio: 1 / 1.04; } }
+/* on a phone the machine follows the buttons, not the row of figures, so it
+   is seen without scrolling past everything else first */
+@media (max-width: 979px) {
+  .hero__grid { gap: 0; }
+  .hero__grid > .hero__copy { display: contents; }
+  .hero__grid > .printer { order: 1; margin-top: 2rem; width: 100%; max-width: 560px; justify-self: center; }
+  .hero__grid .hero__facts { order: 2; }
+}
+@keyframes hero3dIn { from { opacity: 0; } }
+
 @keyframes build { 0%,4% { clip-path: inset(100% 0 0 0); } 78%,100% { clip-path: inset(0% 0 0 0); } }
 @keyframes nozzle { 0%,4% { top: 92%; } 78%,100% { top: 8%; } }
 @keyframes breathe { 0%,100% { transform: translate(-50%,-50%) scale(1); opacity:.7 } 50% { transform: translate(-50%,-50%) scale(1.12); opacity:.95 } }

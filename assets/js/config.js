@@ -219,7 +219,7 @@ window.JOYSHINE = {
   seo: {
     title: 'Joyshine \u2014 Creative things for a brighter everyday',
     description: 'Joyshine makes 3D-printed and handcrafted things for everyday life \u2014 puja accessories, lamps, desk pieces, kids toys, keychains and custom prints.',
-    keywords: '3d printing india, kumkum barni, unicorn lamp, custom 3d print, return gifts',
+    keywords: '3d printing india, agarbatti stand, mushroom lamp, custom 3d print, return gifts',
     ogImage: '',
   },
 

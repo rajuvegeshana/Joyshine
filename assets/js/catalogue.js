@@ -49,7 +49,10 @@ const STAND_INS = new Set([
   'cake-tissue-box', 'fruit-coasters', 'cactus-toothpick-holder',
   'bamboo-knife-block', 'wobble-penguins', 'led-tealight-holders',
   'deer-wall-lamp', 'bust-planter', 'spiral-wall-art', 'kids-name-sign',
-  'cloud-piggy-bank', 'orchid-diffuser', 'macaw-wall-piece'
+  'cloud-piggy-bank', 'orchid-diffuser', 'macaw-wall-piece', 'JP001',
+  'JP002', 'JP003', 'JP004', 'JP005', 'JT001', 'JT002', 'JT003', 'JT004',
+  'JT005', 'JH002', 'JH003', 'JH004', 'JH005', 'JG001', 'JG002', 'JG003',
+  'JG004', 'JG005', 'JL001', 'JL002', 'JL003', 'JL004', 'JL005'
 ]);
 
 function standIn(p) {

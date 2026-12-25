@@ -313,7 +313,7 @@ function search(q) {
   }).filter(r => r.score > 0).sort((a, b) => b.score - a.score).map(r => r.p);
 }
 
-const POPULAR = ['kumkum barni', 'keychain', 'lamp', 'diya', 'phone stand', 'return gifts', 'tractor'];
+const POPULAR = ['keychain', 'lamp', 'incense', 'pen holder', 'phone stand', 'planter', 'magnets'];
 
 return {
   CFG, K, read, write, money, byId, catName,

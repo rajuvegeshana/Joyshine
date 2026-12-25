@@ -229,7 +229,7 @@ function home() {
           <rect x="62" y="156" width="76" height="24" rx="8" fill="url(#layerlines)" opacity=".4"/>
         </g></svg></div>
         <div class="printer__nozzle"></div>
-        <div class="printer__hud"><span>Now printing · <b data-hud>Nova bust</b></span><span>Bed <b>60°C</b></span></div>
+        <div class="printer__hud"><span>Now printing · <b data-hud>Unicorn</b></span><span>Bed <b>60°C</b></span></div>
       </div>
     </div>
   </section>

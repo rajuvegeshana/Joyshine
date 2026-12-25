@@ -141,6 +141,7 @@ function render() {
   document.title = title;
   window.KIT?.apply(document.documentElement.dataset.theme);
   window.SKIN?.apply(view);
+  window.HERO3D?.mount(view);
   fillBrand(view);
   reveals(view); sparkles();
   const track = $('#stripTrack'); if (track) track.innerHTML += track.innerHTML;
