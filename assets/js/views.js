@@ -234,7 +234,7 @@ function home() {
     </div>
   </section>
 
-  <div class="strip" aria-hidden="true"><div class="strip__track" id="stripTrack"><span>${esc(W('strip', 'Hand finished'))}</span><span>Hand finished</span><span>Made to order</span><span>Free shipping over <i data-freeabove></i></span><span>UPI, card, netbanking</span><span>Or just WhatsApp us</span><span>Your design printed too</span></div></div>
+  <div class="strip" aria-hidden="true"><div class="strip__track" id="stripTrack"><span>${esc(W('strip', 'Hand finished'))}</span><span>Hand finished</span><span>Made to order</span><span>Free shipping over <i data-freeabove></i></span>${S.canPay() ? '<span>UPI, card, netbanking</span>' : ''}<span>Or just WhatsApp us</span><span>Your design printed too</span></div></div>
 
   <section class="band band--tight wrap" id="cats">
     <div class="headrow"><div><p class="eyebrow r">Browse</p><h2 class="r" style="--d:60ms">${esc(W('browse', 'Shop by shelf.'))}</h2></div></div>
