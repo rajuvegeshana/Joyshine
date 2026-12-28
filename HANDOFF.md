@@ -35,7 +35,7 @@ bump.sh             stamps ?v=<timestamp> on local asset URLs; run before every 
 assets/css/         base · components · shop · rig · character · themes · admin
 assets/js/          see the table below
 assets/data/        site.json — the file fallback if Supabase is unreachable
-supabase/           eleven SQL files, and functions/pay, the one piece of server code
+supabase/           twelve SQL files, and functions/pay, the one piece of server code
 ```
 
 **~17,400 lines** across 62 tracked files, no dependencies, no build.
@@ -151,6 +151,11 @@ fixed list of types. Worth watching if it is ever abused.
 
 11. `schema-11-website-orders.sql` — lets a browser record an order placed on the website.
    Run on 28 December 2026
+
+12. `schema-12-order-alerts.sql` — emails joyshine.3d@gmail.com for every new order, through
+   Resend. Run on 28 December 2026. It needs a sending-only Resend key in Supabase's Vault
+   named `resend_orders`; without it orders are saved and nothing is sent. It stops at 15
+   orders an hour or 50 a day, so a flood cannot use up the sign-in codes' allowance
 
 They are all safe to re-run. The panel checks which are in place: **Publish →
 Database setup → Check which are in place.**
