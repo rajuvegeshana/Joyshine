@@ -68,39 +68,63 @@
   .catcard__t span { display: none; }
 }
 
-/* ===== launch banner ===================================== */
-.launch-wrap { padding-top: clamp(.9rem, .5rem + 1.6vw, 1.8rem); }
-.launch {
-  display: grid; overflow: hidden; border-radius: var(--r-xl);
-  background: var(--stage); border: var(--card-border); box-shadow: var(--shadow-1);
-}
-.launch__copy { display: grid; align-content: center; justify-items: start; gap: .9rem; padding: clamp(1.3rem, .8rem + 2.6vw, 3.2rem); min-width: 0; }
+/* ===== launch banner =====================================
+   A slim strip from edge to edge, so the shop itself still shows on the first
+   screen. The words keep to .wrap, in line with the rest of the page. */
+.launch { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center; min-height: 164px; background: var(--stage); }
+.launch__copy { display: grid; align-content: center; justify-items: start; gap: .5rem; padding-block: .9rem; }
+.launch__copy > * { max-width: 56%; }
+.launch--plain .launch__copy > * { max-width: none; }
 .launch__tag {
-  padding: .35rem .85rem; border-radius: 99px; background: var(--brand); color: var(--brand-ink);
-  font-size: .78rem; font-weight: 700; letter-spacing: .04em;
+  padding: .18rem .6rem; border-radius: 99px; background: var(--brand); color: var(--brand-ink);
+  font-size: .68rem; font-weight: 700; letter-spacing: .03em;
 }
-.launch h2 { font-size: clamp(1.7rem, 1.1rem + 2.5vw, 3.1rem); line-height: 1.08; text-wrap: balance; }
-.launch .lede { font-size: clamp(.98rem, .9rem + .3vw, 1.12rem); max-width: 44ch; }
-.launch__go { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; margin-top: .3rem; }
-.launch__go p { display: grid; font-size: .88rem; color: var(--ink-soft); }
-.launch__go b { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink-strong); }
-/* the same dotted route and stops that are printed on the plate */
-.launch__route { width: min(100%, 420px); height: auto; margin-top: .4rem; }
-.launch__route path { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 9; }
-.launch__route circle { fill: var(--surface); stroke: var(--brand); stroke-width: 4; }
-.launch__pic { display: block; overflow: hidden; aspect-ratio: 4 / 3; order: -1; }
-.launch__pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease); }
-@media (min-width: 640px) {
-  .launch { grid-template-columns: 1fr minmax(0, 44%); }
-  .launch--plain { grid-template-columns: 1fr; }
-  .launch__pic { order: 0; aspect-ratio: auto; min-height: 100%; position: relative; }
-  /* out of the flow, so the photo fits the words and never stretches the banner */
-  .launch__pic img { position: absolute; inset: 0; }
+.launch h2 { font-size: clamp(1.08rem, .8rem + 1.35vw, 2.05rem); line-height: 1.12; text-wrap: balance; }
+.launch .lede { display: none; font-size: .95rem; margin: 0; }
+.launch__go { display: flex; align-items: center; gap: .7rem; }
+.launch__go .btn { padding: .45rem .85rem; min-height: 0; font-size: .8rem; }
+/* The whole strip opens the product. A link of its own, because the button
+   moves on hover and would drag a stretched hit area with it. */
+.launch__all { position: absolute; inset: 0; z-index: 1; }
+.launch__go .btn { position: relative; z-index: 2; }
+.launch__go p { display: grid; font-size: .8rem; color: var(--ink-soft); }
+.launch__go p span { display: none; }
+.launch__go b { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink-strong); }
+/* Zoomed past the empty top and the watermark strip at the bottom, both of
+   which would only be half shown at this height. */
+.launch__pic { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 40%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%); mask-image: linear-gradient(90deg, transparent, #000 22%); }
+.launch__pic img { position: absolute; left: 0; top: -17%; width: 100%; height: 139%; max-width: none; object-fit: cover; }
+
+/* The road trip strip wears the plate's own black and gold in every theme:
+   it is a picture of the product, and the shop's colours fought with it. */
+.launch--road {
+  --road-night: #0d0c0e; --road-gold: #e9ae3c; --road-ink: #fff6e4; --road-soft: #dccfb8;
+  background: var(--road-night); border-block: 2px solid var(--road-gold);
 }
-/* a narrow photo would slice the watermark in half, so lose that strip whole */
-@media (min-width: 640px) and (max-width: 1179px) { .launch__pic img { height: 117%; } }
-@media (max-width: 639px) { .launch__route { display: none; } }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .launch:hover .launch__pic img { transform: scale(1.03); } }
+.launch__scene { position: absolute; z-index: -1; inset: 0 0 0 auto; height: 100%; }
+.launch__scene img { display: block; height: 100%; width: auto; max-width: none; margin-left: auto; }
+.launch__scene::after { content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--road-night) 4%, color-mix(in srgb, var(--road-night) 82%, transparent) 38%, transparent 64%); }
+.launch--road h2, .launch--road b { color: var(--road-ink); }
+.launch--road .lede, .launch--road .launch__go p { color: var(--road-soft); }
+.launch--road .launch__tag { background: none; padding: 0; color: var(--road-gold); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; }
+.launch--road .btn { background: var(--road-gold); color: var(--road-night); border-color: transparent; box-shadow: none; text-shadow: none; }
+
+@media (min-width: 600px) {
+  .launch { min-height: 194px; }
+  .launch__copy { gap: .65rem; padding-block: 1.2rem; }
+  .launch__tag { font-size: .74rem; }
+  .launch__go { gap: 1rem; }
+  .launch__go .btn { padding: .6rem 1.15rem; font-size: .88rem; }
+  .launch__go p span { display: block; }
+  .launch__pic { width: 270px; }
+}
+@media (min-width: 1000px) {
+  .launch { min-height: 244px; }
+  .launch .lede { display: block; max-width: 48ch; }
+  .launch__pic { width: 340px; }
+}
 
 /* ===== promo band ======================================== */
 .promo {

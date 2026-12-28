@@ -189,13 +189,17 @@ window.JOYSHINE = {
   /* ---- Marketing: launch banner, ribbon, welcome offer --------
      All of it is editable in the control panel.                  */
   marketing: {
-    /* The big banner at the top of the home page. It takes its photo and
-       price from the product, and disappears if the product is hidden. */
+    /* The banner at the top of the home page. It takes its price from the
+       product, and disappears if the product is hidden. `art` is a scene drawn
+       for one product; choose another in the panel and the banner goes back to
+       that product's own photo, so it never shows the wrong thing. */
     launch: {
       on: true, product: 'road-trip-plate-basic',
       eyebrow: 'Just launched', title: 'Your road trip, on a plate for your desk.',
       body: 'Send us 5 to 8 cities in the order you visited them. We print your route and your names on a plate with its own stand.',
       cta: 'Shop now',
+      art: { for: 'road-trip-plate-basic', style: 'road',
+             wide: 'assets/img/banner/road-trip-wide.webp', phone: 'assets/img/banner/road-trip-phone.webp' },
     },
     ribbon: { on: false, text: '', cta: '', href: '#/shop', dismissible: true },
     welcome: {

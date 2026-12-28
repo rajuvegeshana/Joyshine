@@ -260,8 +260,8 @@ section { position: relative; }
 /* A tablet has room for both side by side. Stacked, the machine pushed the
    shop a whole screen further down. */
 @media (min-width: 600px) and (max-width: 979px) {
-  .hero__grid { grid-template-columns: .9fr 1.1fr; gap: clamp(1.4rem, 3.4vw, 2.4rem); align-items: start; }
-  .hero__grid > .printer { order: -1; width: 100%; }
+  .hero__grid { grid-template-columns: 1.1fr .9fr; gap: clamp(1.4rem, 3.4vw, 2.4rem); align-items: start; }
+  .hero__grid > .printer { width: 100%; }
   .hero h1 { font-size: clamp(2.1rem, 1rem + 3.6vw, 3.1rem); }
   .hero__copy .lede { margin-top: 1rem; }
   .hero__cta { margin-top: 1.4rem; gap: .5rem; }
