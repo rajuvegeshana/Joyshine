@@ -186,9 +186,17 @@ window.JOYSHINE = {
     row: 'site',
   },
 
-  /* ---- Marketing: ribbon, welcome offer -----------------------
+  /* ---- Marketing: launch banner, ribbon, welcome offer --------
      All of it is editable in the control panel.                  */
   marketing: {
+    /* The big banner at the top of the home page. It takes its photo and
+       price from the product, and disappears if the product is hidden. */
+    launch: {
+      on: true, product: 'road-trip-plate-basic',
+      eyebrow: 'Just launched', title: 'Your road trip, on a plate for your desk.',
+      body: 'Send us 5 to 8 cities in the order you visited them. We print your route and your names on a plate with its own stand.',
+      cta: 'Shop now',
+    },
     ribbon: { on: false, text: '', cta: '', href: '#/shop', dismissible: true },
     welcome: {
       on: false, delay: 6, art: 'giftbox',

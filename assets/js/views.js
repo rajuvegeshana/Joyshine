@@ -169,8 +169,31 @@ function homeCats() {
   return window.CATEGORIES.filter(c => c.id !== 'custom' && live.filter(p => p.cat === c.id).length >= 2);
 }
 
+/* A new product, announced above everything else on the home page. */
+function launchBanner() {
+  const b = CFG.marketing?.launch, p = b?.on && S.byId(b.product);
+  if (!p || p.hidden) return '';
+  const pic = S.variantImages(p, {})[0], to = `#/p/${esc(p.id)}`;
+  return `<section class="wrap launch-wrap" aria-label="New product"><div class="launch${pic ? '' : ' launch--plain'}">
+    <div class="launch__copy">
+      <p class="launch__tag">${esc(b.eyebrow || 'Just launched')}</p>
+      <h2>${esc(b.title || p.name)}</h2>
+      <p class="lede">${esc(b.body || p.blurb || '')}</p>
+      <div class="launch__go">
+        <a class="btn btn--pay" href="${to}">${esc(b.cta || 'Shop now')}</a>
+        <p><span>${esc(p.name)}</span>${p.quote || !p.price ? '' : `<b class="num">${S.fromPrice(p) ? 'From ' : ''}${money(S.fromPrice(p) || p.price)}</b>`}</p>
+      </div>
+      <svg class="launch__route" viewBox="0 0 420 64" aria-hidden="true">
+        <path d="M14 46C70 4 118 60 176 34S290 6 330 36s54 18 76-10"/>
+        ${[[14, 46], [176, 34], [330, 36], [406, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7"/>`).join('')}
+      </svg>
+    </div>
+    ${pic ? `<a class="launch__pic" href="${to}" tabindex="-1" aria-hidden="true"><img src="${esc(pic)}" alt="" width="1200" height="1200" fetchpriority="high"></a>` : ''}
+  </div></section>`;
+}
 function home() {
   return `
+  ${launchBanner()}
   <section class="hero wrap">
     <div class="hero__grid">
       <div class="hero__copy">

@@ -291,6 +291,9 @@ Customers can also leave one on the product page, and it sits here hidden until
 you publish it. Nothing appears on the shop until you say so.
 
 ### Marketing
+- **Launch banner** — the big banner at the top of the home page. Pick the
+  product, write the headline and text, or switch it off. The photo and price
+  come from the product, and it goes away by itself if you hide that product.
 - **Ribbon** — one line across the very top. Good for a sale or a dispatch
   cut-off.
 - **Welcome popup** — shown once to each new visitor, never again on that

@@ -68,6 +68,40 @@
   .catcard__t span { display: none; }
 }
 
+/* ===== launch banner ===================================== */
+.launch-wrap { padding-top: clamp(.9rem, .5rem + 1.6vw, 1.8rem); }
+.launch {
+  display: grid; overflow: hidden; border-radius: var(--r-xl);
+  background: var(--stage); border: var(--card-border); box-shadow: var(--shadow-1);
+}
+.launch__copy { display: grid; align-content: center; justify-items: start; gap: .9rem; padding: clamp(1.3rem, .8rem + 2.6vw, 3.2rem); min-width: 0; }
+.launch__tag {
+  padding: .35rem .85rem; border-radius: 99px; background: var(--brand); color: var(--brand-ink);
+  font-size: .78rem; font-weight: 700; letter-spacing: .04em;
+}
+.launch h2 { font-size: clamp(1.7rem, 1.1rem + 2.5vw, 3.1rem); line-height: 1.08; text-wrap: balance; }
+.launch .lede { font-size: clamp(.98rem, .9rem + .3vw, 1.12rem); max-width: 44ch; }
+.launch__go { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; margin-top: .3rem; }
+.launch__go p { display: grid; font-size: .88rem; color: var(--ink-soft); }
+.launch__go b { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink-strong); }
+/* the same dotted route and stops that are printed on the plate */
+.launch__route { width: min(100%, 420px); height: auto; margin-top: .4rem; }
+.launch__route path { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 9; }
+.launch__route circle { fill: var(--surface); stroke: var(--brand); stroke-width: 4; }
+.launch__pic { display: block; overflow: hidden; aspect-ratio: 4 / 3; order: -1; }
+.launch__pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease); }
+@media (min-width: 640px) {
+  .launch { grid-template-columns: 1fr minmax(0, 44%); }
+  .launch--plain { grid-template-columns: 1fr; }
+  .launch__pic { order: 0; aspect-ratio: auto; min-height: 100%; position: relative; }
+  /* out of the flow, so the photo fits the words and never stretches the banner */
+  .launch__pic img { position: absolute; inset: 0; }
+}
+/* a narrow photo would slice the watermark in half, so lose that strip whole */
+@media (min-width: 640px) and (max-width: 1179px) { .launch__pic img { height: 117%; } }
+@media (max-width: 639px) { .launch__route { display: none; } }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .launch:hover .launch__pic img { transform: scale(1.03); } }
+
 /* ===== promo band ======================================== */
 .promo {
   display: grid; gap: 1.5rem; align-items: center;

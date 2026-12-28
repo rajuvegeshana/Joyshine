@@ -212,10 +212,26 @@ function build() {
   mesh(block(4.74, .07, 3.54, .03), trim, 0, -.42, 0, printer);
   for (const x of [-1.8, 1.8]) for (const z of [-1.3, 1.3])
     mesh(new T.CylinderGeometry(.2, .24, .14, 24), dark, x, -.93, z, printer);
-  /* control screen and knob */
-  const face = mesh(block(.95, .26, .04, .05), plain(0x1d1830, { emissive: 0x8f6bff, emissiveIntensity: .55, roughness: .2 }), -1.35, -.64, 1.77, printer);
+  /* a picture laid flat on the machine. It is drawn once its font or file has
+     arrived; until then the part underneath is simply plain. */
+  const sticker = (w, h, x, y, z, parent) => {
+    const c = document.createElement('canvas'); c.width = 256 * Math.max(1, w / h); c.height = 256;
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+    const p = mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }), x, y, z, parent);
+    p.castShadow = p.receiveShadow = false;
+    return paint => { paint(c.getContext('2d'), c.width, c.height); t.needsUpdate = true; if (still.matches) draw(); };
+  };
+
+  /* the name on the lit screen, and the knob beside it */
+  const face = mesh(block(1.8, .34, .04, .06), plain(0x1d1830, { emissive: 0x8f6bff, emissiveIntensity: .55, roughness: .2 }), -1.2, -.655, 1.77, printer);
   face.castShadow = false;
-  mesh(new T.CylinderGeometry(.1, .1, .1, 32), trim, -.6, -.64, 1.79, printer).rotation.x = Math.PI / 2;
+  const name = sticker(1.6, .32, -1.2, -.655, 1.795, printer);
+  const font = '700 210px "Baloo 2"';
+  Promise.resolve(document.fonts?.load(font, 'joyshine')).catch(() => {}).then(() => name((g, w, h) => {
+    g.font = font + ', "Nunito", sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText('joyshine', w / 2, h * .7, w);
+  }));
+  mesh(new T.CylinderGeometry(.1, .1, .1, 32), trim, -.06, -.655, 1.79, printer).rotation.x = Math.PI / 2;
   for (const x of [-2.12, 2.12]) {
     mesh(block(.26, 4.4, .34, .06), shell, x, 1.62, -.95, printer);
     mesh(new T.CylinderGeometry(.035, .035, 4.1, 12), steel, x * .9, 1.65, -.8, printer);
@@ -265,12 +281,14 @@ function build() {
   gantry.add(head);
   mesh(block(.62, .74, .62, .1), shell, 0, .74, -.22, head);
   mesh(block(.64, .1, .64, .04), trim, 0, .5, -.22, head);
-  const fan = mesh(new T.CylinderGeometry(.2, .2, .03, 32), dark, 0, .8, .1, head); fan.rotation.x = Math.PI / 2;
-  const blades = new T.Group(); blades.position.set(0, .8, .125); head.add(blades);
-  for (let i = 0; i < 5; i++) {
-    const b = mesh(new T.BoxGeometry(.055, .15, .012), steel, 0, 0, 0, blades);
-    b.geometry.translate(0, .09, 0); b.rotation.z = i / 5 * Math.PI * 2;
-  }
+  /* the unicorn, where a real head has its fan. It does not spin: a logo
+     should be readable whenever someone looks. */
+  mesh(new T.CylinderGeometry(.285, .285, .03, 48), trim, 0, .82, .1, head).rotation.x = Math.PI / 2;
+  mesh(new T.CylinderGeometry(.255, .255, .04, 48), shell, 0, .82, .105, head).rotation.x = Math.PI / 2;
+  const badge = sticker(.46, .46, 0, .82, .13, head);
+  const mark = new Image();
+  mark.onload = () => badge((g, w, h) => g.drawImage(mark, 0, 0, w, h));
+  mark.src = 'assets/img/brand/icon-256.png';
   mesh(new T.CylinderGeometry(.11, .11, .16, 24), dark, 0, .33, -.06, head);
   mesh(new T.CylinderGeometry(.1, .028, .2, 24), brass, 0, .13, -.06, head);
   head.children.forEach(o => { o.position.z += .06; });       /* tip sits at z = 0 */
@@ -458,7 +476,6 @@ function build() {
     if (piece.plant) { piece.plant.visible = !printing; piece.plant.scale.setScalar(Math.max(.001, shown)); }
 
     spool.rotation.z -= printing ? dt * .8 : 0;
-    blades.rotation.z -= printing ? dt * 14 : dt * 2;
     if (hud.pct) {
       const s = printing ? `${Math.floor(k * 100)}%` : 'Done';
       if (hud.pct.textContent !== s) {

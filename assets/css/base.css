@@ -257,13 +257,30 @@ section { position: relative; }
   text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px;
 }
 @media (min-width: 980px) { .hero .printer--3d, .hero .printer--wait { max-width: 540px; aspect-ratio: 1 / 1.04; } }
-/* on a phone the machine follows the buttons, not the row of figures, so it
-   is seen without scrolling past everything else first */
-@media (max-width: 979px) {
-  .hero__grid { gap: 0; }
-  .hero__grid > .hero__copy { display: contents; }
-  .hero__grid > .printer { order: 1; margin-top: 2rem; width: 100%; max-width: 560px; justify-self: center; }
-  .hero__grid .hero__facts { order: 2; }
+/* A tablet has room for both side by side. Stacked, the machine pushed the
+   shop a whole screen further down. */
+@media (min-width: 600px) and (max-width: 979px) {
+  .hero__grid { grid-template-columns: .9fr 1.1fr; gap: clamp(1.4rem, 3.4vw, 2.4rem); align-items: start; }
+  .hero__grid > .printer { order: -1; width: 100%; }
+  .hero h1 { font-size: clamp(2.1rem, 1rem + 3.6vw, 3.1rem); }
+  .hero__copy .lede { margin-top: 1rem; }
+  .hero__cta { margin-top: 1.4rem; gap: .5rem; }
+  .hero__cta .btn { padding-inline: .95rem; font-size: .84rem; }
+  .hero__facts { gap: .9rem 1.6rem; margin-top: 1.4rem; padding-top: 1.1rem; }
+}
+/* On a phone it plays faintly behind the words and takes no space of its
+   own. It is only a backdrop there, so it cannot be dragged or followed. */
+@media (max-width: 599px) {
+  .hero__grid { position: relative; isolation: isolate; }
+  .hero__grid > .printer {
+    position: absolute; z-index: -1; top: -1rem; left: 0; right: 0; aspect-ratio: 1 / 1.12;
+    background: none; border: 0; box-shadow: none; border-radius: 0; pointer-events: none;
+    -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+    mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  }
+  .hero__grid > .printer.in { opacity: .26; }
+  .hero .printer__hud, .hero .printer__bed { display: none; }
+  .hero .printer__3d { height: 100%; }
 }
 @keyframes hero3dIn { from { opacity: 0; } }
 

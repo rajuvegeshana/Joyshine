@@ -112,6 +112,18 @@ function setS(path, value, fallback) {
   node[parts.at(-1)] = value;
   mark();
 }
+/* The product list can arrive after the first paint, so this runs again when
+   the menu is opened. The saved choice is always kept in the list. */
+function fillLaunch() {
+  const el = $('#lbProduct'); if (!el) return;
+  const now = getS('marketing.launch.product', '');
+  const list = (window.PRODUCTS || []).filter(p => !p.hidden);
+  if (now && !list.some(p => p.id === now)) list.unshift({ id: now, name: now });
+  el.replaceChildren(...list.map(p => new Option(p.name, p.id)));
+  el.value = now;
+}
+document.addEventListener('focusin', e => { if (e.target.id === 'lbProduct') fillLaunch(); });
+
 function getS(path, fallback) {
   const parts = path.split('.');
   let node = patch.settings;
@@ -318,7 +330,11 @@ function paintSettings() {
     merged().map(o => `<option value="${o.id}">${o.name}</option>`).join('');
   $('#forceOccasion').value = getS('occasions.forceOccasion', '') || '';
 
-  const M = [['rbOn','marketing.ribbon.on',1],['rbText','marketing.ribbon.text'],
+  fillLaunch();
+  const M = [['lbOn','marketing.launch.on',1],['lbProduct','marketing.launch.product'],
+             ['lbEyebrow','marketing.launch.eyebrow'],['lbCta','marketing.launch.cta'],
+             ['lbTitle','marketing.launch.title'],['lbBody','marketing.launch.body'],
+             ['rbOn','marketing.ribbon.on',1],['rbText','marketing.ribbon.text'],
              ['rbCta','marketing.ribbon.cta'],['rbHref','marketing.ribbon.href'],
              ['rbX','marketing.ribbon.dismissible',1],
              ['wcOn','marketing.welcome.on',1],['wcEyebrow','marketing.welcome.eyebrow'],
@@ -736,6 +752,12 @@ const LABELS = {
   'razorpay.keyId': 'Razorpay Key ID',
   'shipping.flat': 'Shipping charge',
   'shipping.freeAbove': 'Free shipping above',
+  'marketing.launch.on': 'Launch banner',
+  'marketing.launch.product': 'Launch banner product',
+  'marketing.launch.eyebrow': 'Launch banner label',
+  'marketing.launch.title': 'Launch banner headline',
+  'marketing.launch.body': 'Launch banner wording',
+  'marketing.launch.cta': 'Launch banner button',
   'marketing.ribbon.on': 'Top ribbon',
   'marketing.ribbon.text': 'Ribbon wording',
   'marketing.welcome.on': 'Welcome popup',
