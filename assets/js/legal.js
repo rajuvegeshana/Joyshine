@@ -131,7 +131,7 @@ const refunds = () => page('Refund & Cancellation Policy',
     `Send us a photo within 48 hours of delivery and we will reprint it or refund you in full, whichever you prefer. You will not pay return shipping for our mistake.`],
 
   ['How refunds reach you',
-    `Approved refunds are issued to the original payment method within ${L().refundDays} working days. Your bank may take a few days more to show it. Orders paid by UPI or card are refunded through Razorpay; WhatsApp orders paid another way are refunded the same way you paid.`],
+    `Approved refunds are issued to the original payment method within ${L().refundDays} working days. Your bank may take a few days more to show it. Orders paid by UPI or card are refunded through Razorpay; orders paid another way are refunded the same way you paid.`],
 
   ['Shipping charges',
     `Where shipping was charged, it is refunded on a full return of a faulty or incorrect order. On a change-of-mind return, the shipping charge is not refunded.`],

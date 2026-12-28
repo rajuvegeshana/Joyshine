@@ -35,7 +35,7 @@ bump.sh             stamps ?v=<timestamp> on local asset URLs; run before every 
 assets/css/         base · components · shop · rig · character · themes · admin
 assets/js/          see the table below
 assets/data/        site.json — the file fallback if Supabase is unreachable
-supabase/           ten SQL files, and functions/pay, the one piece of server code
+supabase/           eleven SQL files, and functions/pay, the one piece of server code
 ```
 
 **~17,400 lines** across 62 tracked files, no dependencies, no build.
@@ -133,7 +133,7 @@ address. Same for `requests` and for unpublished `reviews`.
 such door in the project. It is fenced by Supabase's own limits: 25 MB, and a
 fixed list of types. Worth watching if it is ever abused.
 
-### The SQL files — the first eight have been run
+### The SQL files — each says below if it has not been run
 
 1. `schema.sql` — settings
 2. `schema-2-catalogue.sql` — products, categories, orders, requests, reviews, posts
@@ -148,6 +148,9 @@ fixed list of types. Worth watching if it is ever abused.
 
 10. `schema-10-accounts.sql` — the owner list, customer accounts, tracking, and safe payments.
    Run on 28 December 2026, with joyshine.3d@gmail.com as the only owner
+
+11. `schema-11-website-orders.sql` — lets a browser record an order placed on the website.
+   Run on 28 December 2026
 
 They are all safe to re-run. The panel checks which are in place: **Publish →
 Database setup → Check which are in place.**

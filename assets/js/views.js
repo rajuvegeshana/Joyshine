@@ -108,8 +108,8 @@ function card(p, i = 0) {
           ${/* one row of controls on every card, so a row of cards lines up; Buy now
                lives on the product page, where colour and size are chosen first */ p.quote
             ? `<button class="btn btn--wa btn--sm" data-quote="${p.id}">${ico('wa')}Ask for price</button>`
-            : `<button class="btn btn--pay btn--sm" data-add="${p.id}">Add to cart</button>
-               <button class="btn btn--wa btn--sm card__wa" data-wa="${p.id}" aria-label="Order ${esc(p.name)} on WhatsApp" title="Order on WhatsApp">${ico('wa')}</button>`}
+            : `<button class="btn btn--pay btn--sm" data-add="${p.id}">Add to cart</button>${!S.byWhatsApp(p) ? '' : `
+               <button class="btn btn--wa btn--sm card__wa" data-wa="${p.id}" aria-label="Order ${esc(p.name)} on WhatsApp" title="Order on WhatsApp">${ico('wa')}</button>`}`}
         </div>
       </div>
     </div>
@@ -291,7 +291,7 @@ function trustItems() {
     [`Free over ${money(CFG.shipping.freeAbove)}`, `Flat ${money(CFG.shipping.flat)} below that`],
     L.published && L.returnDays ? [`${esc(L.returnDays)}-day returns`, 'On unused shelf items'] : null,
     S.canPay() ? ['UPI, card, netbanking', 'Checkout by Razorpay'] : null,
-    ['Order on WhatsApp', '<span id="waNumber2"></span>'],
+    ['Ask us on WhatsApp', '<span id="waNumber2"></span>'],
   ].filter(Boolean);
 }
 const trustGrid = (items, cls = '') => `<div class="trust${cls} r">
@@ -521,11 +521,10 @@ function product(id, sel) {
              options on WhatsApp, rather than the custom-file form */
           : p.quote
           ? `<button class="btn btn--wa btn--block" id="pdpAsk">${ico('wa')}Ask for a price on WhatsApp</button>`
-          : !S.canPay()
+          : S.byWhatsApp(p)
           ? `<button class="btn btn--pay btn--block" id="pdpAdd"${status === 'out-of-stock' ? ' disabled' : ''}>Add to cart</button>
              <button class="btn btn--wa btn--block" id="pdpWa">${ico('wa')}Order on WhatsApp</button>`
-          : `<button class="btn btn--pay" id="pdpBuy"${status === 'out-of-stock' ? ' disabled' : ''}>${ico('bolt')}Buy now</button>
-             <button class="btn btn--wa" id="pdpWa">${ico('wa')}Order on WhatsApp</button>
+          : `<button class="btn btn--pay btn--block" id="pdpBuy"${status === 'out-of-stock' ? ' disabled' : ''}>${ico('bolt')}${S.canPay() ? 'Buy now' : 'Order now'}</button>
              <button class="btn btn--ghost btn--block" id="pdpAdd"${status === 'out-of-stock' ? ' disabled' : ''}>Add to cart</button>`}
       </div>
       ${arrivalLine(p, status, pt)}
@@ -778,7 +777,7 @@ function orderCard(o) {
   const link = safeLink(o.tracking_url);
   return `<article class="order">
     <header><div><b class="num">${esc(o.ref)}</b><span class="quiet">${day(o.created_at)}</span></div>
-      <span class="order__pay${o.paid_at ? ' on' : ''}">${o.paid_at ? 'Paid' : 'Ordered on WhatsApp'}</span></header>
+      <span class="order__pay${o.paid_at ? ' on' : ''}">${o.paid_at ? 'Paid' : o.channel === 'whatsapp' ? 'Ordered on WhatsApp' : 'Order placed'}</span></header>
     ${at < 0 ? `<p class="order__off">${o.status === 'cancelled' ? 'This order was cancelled.' : esc(o.status)}</p>`
       : `<ol class="steps">${STEPS.map(([k, label], i) => `<li class="${i <= at ? 'on' : ''}"${i === at ? ' aria-current="step"' : ''}>
           <span>${label}</span>${i <= at && when[k] ? `<small class="num">${day(when[k])}</small>` : ''}</li>`).join('')}</ol>`}
@@ -786,15 +785,17 @@ function orderCard(o) {
       ${link ? `<a class="btn btn--ghost btn--sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Track parcel</a>` : ''}</p>` : ''}
     <ul>${(o.items || []).map(i => `<li><span>${esc(i.name)} × ${esc(i.qty)}${i.variant ? `<small>${esc(i.variant)}</small>` : ''}</span><b class="num">${money(i.total)}</b></li>`).join('')}
       <li class="order__tot"><span>Total${o.totals?.ship ? ` with ${money(o.totals.ship)} shipping` : ''}</span><b class="num">${money(o.totals?.grand || 0)}</b></li></ul>
-    <button class="linky" data-askorder="${esc(o.ref)}">Ask about this order</button>
+    ${o.channel === 'whatsapp' ? `<button class="linky" data-askorder="${esc(o.ref)}">Ask about this order</button>`
+      : `<a class="linky" href="mailto:${esc(CFG.brand.email)}?subject=${encodeURIComponent('Order ' + o.ref)}">Ask about this order</a>`}
   </article>`;
 }
 
 const FAQ = [
   ['Orders', [
     /* a function, so it is read after the owner's settings have loaded */
-    ['How do I order?', () => !S.canPay() ? 'On WhatsApp. Add what you like to your cart, press Order on WhatsApp and fill in your address. We hand you a ready-made message to send us.'
-      : 'Two ways. Buy now takes you straight to Razorpay for UPI, card, wallet or netbanking. Or press the WhatsApp button — fill in your address here and we hand you a ready-made message to send us.'],
+    ['How do I order?', () => (S.canPay() ? 'Here on the website. Press Buy now, or fill your cart, then give us your address and pay by UPI, card, wallet or netbanking through Razorpay.'
+      : 'Here on the website. Press Order now, or fill your cart, then give us your address and place the order. You pay nothing at that point: we contact you to confirm it and arrange payment.')
+      + (window.PRODUCTS.some(S.byWhatsApp) ? ' A few pieces are ordered on WhatsApp instead, and their page says so.' : '')],
     ['How can I track my order?', () => (window.ACCOUNT.on() ? 'If you were signed in when you ordered, open Your orders from the person icon at the top. ' : '') + 'We send the courier tracking link on WhatsApp the day it ships. Reply to that thread any time for an update.'],
   ]],
   ['Custom printing', [

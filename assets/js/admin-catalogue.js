@@ -408,6 +408,10 @@ function productForm(r) {
         <label class="ad-row--switch" style="margin:0"><input type="checkbox" id="f_quote"${p.quote ? ' checked' : ''}><span><b>Quote only</b></span></label>
         <label class="ad-row--switch" style="margin:0"><input type="checkbox" id="f_hidden"${r.hidden ? ' checked' : ''}><span><b>Hide</b></span></label>
       </div>
+      <label class="ad-field"><span>Where it is ordered</span><select id="f_orderby">
+        ${[['', 'Same as the rest of the shop'], ['website', 'On the website'], ['whatsapp', 'On WhatsApp']]
+          .map(([k, l]) => `<option value="${k}"${(p.orderBy || '') === k ? ' selected' : ''}>${l}</option>`).join('')}
+      </select><i class="ad-hint">One WhatsApp piece in a cart sends that whole order to WhatsApp.</i></label>
     </div>
   </div>
 
@@ -889,6 +893,7 @@ function readForm(r) {
   if (n('f_was')) data.was = n('f_was');
   if (g('f_story')) data.story = g('f_story');
   if (on('f_quote')) { data.quote = true; data.price = 0; }
+  if ($('#f_orderby')?.value) data.orderBy = $('#f_orderby').value;
 
   /* options */
   const options = optionsDraft
@@ -1027,7 +1032,7 @@ async function paintOrders() {
   box.innerHTML = `
     <div class="ad-head"><div><h2>Orders</h2>
       <p>${list.length} recorded. <b>Paid</b> means Razorpay confirmed the money. Anything else is
-         what a customer asked for on WhatsApp, not proof of payment.</p></div></div>
+         what a customer asked for, not proof of payment. Check the prices before you confirm one.</p></div></div>
     ${!list.length ? `<div class="ad-card"><p class="ad-empty">Nothing yet. The next order placed on the
       shop will appear here.</p></div>` : `<div class="ad-occ">${list.map(o => `
       <div class="ad-o on" data-oid="${o.id}">
@@ -1171,7 +1176,7 @@ const COLS = ['id','name','category','price','was','tags','blurb','story','photo
   'spec_material','spec_layer','spec_print','spec_size',
   'sizes','materials','has_colours',
   'personalise_label','personalise_max','personalise_example',
-  'bulk','quote','hidden','sort',
+  'bulk','quote','hidden','order_by','sort',
   'details_materials','details_dimL','details_dimB','details_dimH','details_sizePreset','details_care','details_production','details_shipping'];
 
 function toRow(r) {
@@ -1189,7 +1194,7 @@ function toRow(r) {
     has_colours: v.colour ? 'yes' : '',
     personalise_label: p.personalise?.label || '', personalise_max: p.personalise?.max || '',
     personalise_example: p.personalise?.placeholder || '',
-    bulk: p.bulk ? 'yes' : '', quote: p.quote ? 'yes' : '', hidden: r.hidden ? 'yes' : '',
+    bulk: p.bulk ? 'yes' : '', quote: p.quote ? 'yes' : '', hidden: r.hidden ? 'yes' : '', order_by: p.orderBy || '',
     sort: r.sort ?? 0,
     details_materials: d.materials || '',
     details_dimL: d.dimL ?? '', details_dimB: d.dimB ?? '', details_dimH: d.dimH ?? '',
@@ -1225,6 +1230,8 @@ function fromRow(row) {
   if (row.story) data.story = String(row.story);
   if (row.photo) data.photo = String(row.photo);
   if (yes(row.quote)) { data.quote = true; data.price = 0; }
+  const by = String(row.order_by || '').trim().toLowerCase();
+  if (by === 'website' || by === 'whatsapp') data.orderBy = by;
 
   const cells = s => String(s || '').split(';').map(x => x.trim()).filter(Boolean);
   const variants = {};

@@ -262,12 +262,19 @@ holds completely still for anyone whose device asks for less motion.
 whatever the shop is wearing.
 
 ### Orders
-Every order placed on the shop, whether paid by Razorpay or sent on WhatsApp.
+Every order placed on the shop: paid by Razorpay, placed on the website without
+paying yet, or sent on WhatsApp. A **website** order sends you no message, so look
+here for new ones, then call or message the customer to confirm and arrange payment.
 Items, variants, totals, the delivery address, and a status you move through
 *new → printing → packed → shipped → delivered*.
 
 **Paid** on an order means Razorpay confirmed the money. An order without it is
-what a customer asked for on WhatsApp, and is not proof that money arrived.
+what a customer asked for, and is not proof that money arrived. Check its prices
+against your own before you confirm it.
+
+To choose where one product is ordered, open it under **Products** and set *Where
+it is ordered*, or fill `order_by` in the spreadsheet with `website` or `whatsapp`.
+One WhatsApp piece in a cart sends that whole order to WhatsApp.
 
 Open **Details** to add the courier, tracking number and tracking link. If the
 customer was signed in when they ordered, they see these and the status under

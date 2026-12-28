@@ -107,13 +107,13 @@ create policy "your own orders" on public.orders
   as restrictive for select to authenticated
   using (public.is_owner() or user_id = (select auth.uid()));
 
--- A browser may record a WhatsApp order and nothing grander: it
+-- A browser may record an unpaid order and nothing grander: it
 -- cannot call itself paid, or put itself on someone else's account.
 drop policy if exists "an order starts at the beginning" on public.orders;
 create policy "an order starts at the beginning" on public.orders
   as restrictive for insert
   with check (public.is_owner() or (
-    channel = 'whatsapp' and status = 'new'
+    channel in ('whatsapp', 'website') and status = 'new'
     and payment_id is null and paid_at is null
     and courier is null and tracking_no is null and tracking_url is null
     and (user_id is null or user_id = (select auth.uid()))));

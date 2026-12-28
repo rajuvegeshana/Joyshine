@@ -26,12 +26,18 @@ window.JOYSHINE = {
 
   /* ---- Razorpay ----------------------------------------------
      Add your Key ID (Dashboard - Account & Settings - API Keys).
-     Until then the shop offers WhatsApp only. Set up the `pay`
+     Until then nobody is charged on the site. Set up the `pay`
      function first: see README section 4.                        */
   razorpay: {
     keyId: 'rzp_test_REPLACE_ME',
     themeColor: '#9b7bff',
   },
+
+  /* ---- Where an order is placed ------------------------------
+     'website' or 'whatsapp', for every product that does not say
+     otherwise. One product is changed in the control panel, under
+     Products, or in the order_by column of the spreadsheet.      */
+  orders: { by: 'website' },
 
   /* ---- Customer accounts -------------------------------------
      Two ways to sign in; switch on either or both. Leave each off

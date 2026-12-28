@@ -86,7 +86,7 @@ async function sendCode(email) {
     const code = (await r.json().catch(() => ({}))).error_code || '';
     if (r.status === 429) return 'Too many codes were asked for just now. Please wait a few minutes and try again.';
     if (code === 'email_address_invalid' || code === 'validation_failed') return 'That email address does not look right.';
-    return 'We could not send a code just now. You can still order on WhatsApp.';
+    return 'We could not send a code just now. You can still order without signing in.';
   } catch { return 'Could not reach us. Check your connection and try again.'; }
 }
 

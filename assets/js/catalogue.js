@@ -194,7 +194,35 @@ async function logOrder(o) {
   const token = await window.ACCOUNT?.token();
   return (token && await post('orders', { ...row, user_id: window.ACCOUNT.user().id }, token)) || post('orders', row);
 }
+
+/* An order placed on the site has no WhatsApp message behind it, so
+   this one does report failure. If the reply is lost on the way back
+   the row may already be in: trying again with the same reference
+   is then refused as a duplicate, which is how we know.
+
+   `attempt` belongs to the form, and outlives one press of the button. */
+async function placeOrder(o, attempt) {
+  if (!ready()) return null;
+  const token = await window.ACCOUNT?.token();
+  const send = (row, t) => fetch(`${base()}/rest/v1/orders`, {
+    method: 'POST', signal: AbortSignal.timeout(20000),
+    headers: { ...head(), ...(t ? { Authorization: `Bearer ${t}` } : {}),
+               'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify(row),
+  });
+  attempt.ref ||= ref('JS');
+  const row = { ref: attempt.ref, ...o };
+  try {
+    let tracked = !!token;
+    let r = await send(token ? { ...row, user_id: window.ACCOUNT.user().id } : row, token);
+    if (token && (r.status === 401 || r.status === 403)) { tracked = false; r = await send(row); }
+    if (r.ok || (r.status === 409 && attempt.unsure)) return { ref: row.ref, tracked };
+    if (r.status === 409) attempt.ref = '';     // someone else's number: take a new one next time
+    return null;
+  } catch { attempt.unsure = true; return null; }
+}
+
 const logRequest = q => post('requests', { ref: ref('CP'), ...q });
 
-return { load, arrange, uploadFile, logOrder, logRequest, logReview, get source() { return from; } };
+return { load, arrange, uploadFile, logOrder, placeOrder, logRequest, logReview, get source() { return from; } };
 })();
