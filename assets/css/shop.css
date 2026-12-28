@@ -627,6 +627,12 @@ body.no-foot .foot { display: none; }
 .order ul small { display: block; color: var(--ink-quiet); }
 .order__tot { padding-top: .55rem; border-top: var(--border-w) solid var(--line); color: var(--ink-strong); }
 .order .linky { justify-self: start; }
+.signbox { display: grid; gap: .8rem; width: min(100%, 22rem); margin: 0 auto; text-align: left; }
+.empty .signbox p, .signbox p { margin: 0; max-width: none; font-size: .9rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.signbox__more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; }
+.wasign { font-size: .9rem; }
+.wasign summary { cursor: pointer; color: var(--ink-soft); }
+.wasign .signbox { margin: .8rem 0 .4rem; }
 @media (max-width: 520px) {
   /* five labels do not fit side by side on a phone */
   .steps { grid-template-columns: 1fr; gap: .25rem; }

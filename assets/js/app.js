@@ -122,7 +122,7 @@ function render() {
       html = V.engineering();
       title = CFG.engineering.name + ' · ' + CFG.brand.name; break;
     case 'account':  if (!window.ACCOUNT.on()) { html = V.notFound(); break; }
-                     html = V.account(); title = 'Your orders · ' + title; break;
+                     html = V.account(sign); title = 'Your orders · ' + title; break;
     case 'faq':      html = V.faq(); title = 'FAQ · ' + title; break;
     case 'privacy':  html = LEGAL.privacy();  title = 'Privacy · ' + CFG.brand.name; break;
     case 'terms':    html = LEGAL.terms();    title = 'Terms · ' + CFG.brand.name; break;
@@ -642,6 +642,50 @@ function signIn() {
   window.ACCOUNT.signIn().catch(() => toast('Could not reach Google. Please try again.', I.info));
 }
 
+/* ---- signing in with an emailed code. One state for both places
+   the box appears, so a code asked for on one works on the other. */
+let sign = {};
+const EMAIL = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+
+function paintSign(next, focus = true) {
+  sign = next;
+  $$('[data-signplace]').forEach(p => { p.innerHTML = V.signBox(sign); });
+  if (focus && !sign.busy) {
+    /* the box behind an open order form must not take the cursor */
+    const root = $('#waPanel').classList.contains('on') ? $('#waPanel') : $('#view');
+    root.querySelector('[data-signcode],[data-signemail]')?.focus();
+  }
+}
+
+async function askCode(email) {
+  if (sign.busy) return;
+  email = email.trim().toLowerCase();
+  if (!EMAIL(email)) return paintSign({ email, error: 'A full email address, please' });
+  /* Supabase refuses a second code inside a minute; say so without asking */
+  const wait = sign.sent && sign.email === email ? Math.ceil((sign.at + 60000 - Date.now()) / 1000) : 0;
+  if (wait > 0) return toast(`You can ask for another code in ${wait} seconds`, I.info);
+  const again = sign.sent && sign.email === email, at = sign.at;
+  paintSign({ ...sign, email, error: '', busy: true });
+  const error = await window.ACCOUNT.sendCode(email);
+  /* a failed resend leaves the first code usable, so stay on that step */
+  paintSign(error ? { email, error, sent: again, at } : { email, sent: true, at: Date.now() });
+  if (!error && again) toast('A new code is on its way');
+}
+
+async function checkCode(typed) {
+  if (sign.busy) return;
+  const code = typed.replace(/\D/g, ''), { email, at } = sign;
+  if (code.length < 6) return paintSign({ email, at, sent: true, error: 'Type the whole code from the email' });
+  paintSign({ email, at, sent: true, busy: true });
+  const error = await window.ACCOUNT.useCode(email, code);
+  if (error) return paintSign({ email, at, sent: true, error });
+  sign = {};
+  waWho();
+  if ($('#waPanel').classList.contains('on')) buildOrderPreview();
+  if (parse().path === '/account') render();
+  toast('Signed in');
+}
+
 /* ===== ORDER DETAILS =======================================
    One form for both ways to buy. Paying online asks for the
    address first: a paid order with nowhere to send it is the
@@ -658,14 +702,20 @@ function openWA(items, online = false) {
     : 'Nothing is sent from this page. We build the message, WhatsApp opens, you press send.';
   $('#waPreviewBox').hidden = online;
   $('#waSend').hidden = online; $('#paySend').hidden = !online;
-  const ask = $('#waAccount'), u = window.ACCOUNT.user();
-  ask.hidden = !window.ACCOUNT.on();
-  ask.innerHTML = u ? `This order will be saved to ${esc(u.email)}.`
-    : '<button class="linky" type="button" data-signin>Sign in with Google</button> first if you want to track this order here.';
-  if (u) { if (!$('#f_name').value) $('#f_name').value = u.name; if (!$('#f_email').value) $('#f_email').value = u.email; }
+  waWho();
   waTotal();
   buildOrderPreview(); validateOrder(false);
   openPanel('#waPanel');
+}
+
+/* folded away, because most people only want to order */
+function waWho() {
+  const ask = $('#waAccount'), u = window.ACCOUNT.user();
+  ask.hidden = !window.ACCOUNT.on();
+  ask.innerHTML = u ? `<p class="quiet">This order will be saved to ${esc(u.email)}.</p>`
+    : `<details${sign.sent ? ' open' : ''}><summary>Sign in first if you want to track this order here</summary>
+       <div data-signplace>${V.signBox(sign)}</div></details>`;
+  if (u) { if (!$('#f_name').value) $('#f_name').value = u.name; if (!$('#f_email').value) $('#f_email').value = u.email; }
 }
 
 function waTotal() {
@@ -1314,6 +1364,13 @@ async function boot() {
     if (t.closest('#waSend')) return sendOrder();
     if (t.closest('#paySend')) return payNow();
     if (t.closest('[data-signin]')) return signIn();
+    const box = t.closest('[data-signplace]');
+    if (box) {
+      if (t.closest('[data-signsend]')) return askCode(box.querySelector('[data-signemail]').value);
+      if (t.closest('[data-signcheck]')) return checkCode(box.querySelector('[data-signcode]').value);
+      if (t.closest('[data-signagain]')) return askCode(sign.email);
+      if (t.closest('[data-signother]')) return paintSign({ email: '' });
+    }
     if (t.closest('#acSignOut')) { window.ACCOUNT.signOut(); render(); toast('Signed out'); return; }
     if (t.closest('#acRetry')) return paintOrders();
     const ao = t.closest('[data-askorder]'); if (ao) return openWhatsApp(`Hi ${CFG.brand.name}! I have a question about my order ${ao.dataset.askorder}.`);
@@ -1373,6 +1430,11 @@ async function boot() {
       return;
     }
     if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.id === 'pdpMainImg' && pdp) { e.preventDefault(); openLightbox(); return; }
+    /* without this, Enter in the sign-in box would send the order around it */
+    if (e.key === 'Enter' && e.target.matches?.('[data-signemail],[data-signcode]')) {
+      e.preventDefault();
+      return e.target.matches('[data-signcode]') ? checkCode(e.target.value) : askCode(e.target.value);
+    }
     if (e.key === 'Escape') closePanels();
     if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); openSearch(); }
   });

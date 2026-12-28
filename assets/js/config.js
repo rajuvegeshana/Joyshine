@@ -34,9 +34,11 @@ window.JOYSHINE = {
   },
 
   /* ---- Customer accounts -------------------------------------
-     Leave off until schema-10-accounts.sql has been run and Google
-     is switched on in Supabase; see README section 4b.            */
+     Two ways to sign in; switch on either or both. Leave each off
+     until schema-10-accounts.sql has been run and that way has been
+     set up in Supabase; see README section 4b.                    */
   accounts: {
+    email: true,      /* a code sent to the customer's inbox */
     google: false,
   },
 

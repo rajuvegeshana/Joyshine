@@ -49,7 +49,7 @@ supabase/           ten SQL files, and functions/pay, the one piece of server co
 | `products.js` | 777 | The seed catalogue, variant options, ~29 drawn SVGs |
 | `cloud.js` | 272 | Supabase REST client — auth, settings, tables, uploads |
 | `settings.js` | 111 | Merges Supabase → site.json → defaults, in that order |
-| `account.js` | 129 | Customers signing in with Google, and reading their own orders |
+| `account.js` | 138 | Customers signing in with an emailed code or Google, and reading their own orders |
 | `catalogue.js` | 153 | Loads products/reviews/sales; customer file upload; line-up |
 | `marked.js` | — | Generated list of older uploads that have a watermarked copy in `assets/img/marked` |
 | `stamp.js` | — | Panel only: puts the watermark on product photos as they are uploaded |
@@ -294,8 +294,10 @@ Nothing here can be invented. Each one blocks something real.
 1. **The real catalogue.** One product exists. Everything else on the shop is
    placeholder art with invented prices. Fastest route: Publish → Download
    products.xlsx → fill it in → upload it back.
-2. **Razorpay and Google set-up.** The code for both is finished and switched
-   off. The steps are in `README.md` §4 and §4b.
+2. **Razorpay and Google sign-in set-up.** The code is finished and switched
+   off. The steps are in `README.md` §4 and §4b. Emailed codes are on: they go
+   out through Resend (100 a day on the free plan), and Supabase stops at 30 an
+   hour unless its rate limit is raised. The Resend key lives only in Supabase.
 3. **Nine lunar festival dates** — Holi, Ugadi, Eid, Raksha Bandhan, Ganesh
    Chaturthi, Navratri, Dussehra, Dhanteras, Diwali. All switched on, all
    dateless, all therefore dormant.

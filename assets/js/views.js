@@ -738,7 +738,24 @@ function wishlist() {
 const STEPS = [['new', 'Received'], ['printing', 'Printing'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
 const day = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-function account() {
+/* Used on the account page and inside the order form. It is not a
+   <form> because the order form already is one and they cannot nest. */
+function signBox(s = {}) {
+  const A = window.ACCOUNT, busy = s.busy ? ' disabled' : '', bad = s.error ? ' aria-invalid="true"' : '';
+  const email = !A.by('email') ? '' : s.sent
+    ? `<p>We sent a code to <b>${esc(s.email)}</b>. If it is not there in a minute, look in spam.</p>
+       <label class="field"><span>Code</span><input data-signcode type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"${bad}${busy}><u role="alert">${esc(s.error || '')}</u></label>
+       <button class="btn btn--pay" type="button" data-signcheck${busy}>${s.busy ? 'Checking…' : 'Sign in'}</button>
+       <p class="signbox__more"><button class="linky" type="button" data-signagain${busy}>Send a new code</button>
+         <button class="linky" type="button" data-signother${busy}>Use another email</button></p>`
+    : `<label class="field"><span>Email</span><input data-signemail type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" value="${esc(s.email || '')}"${bad}${busy}><u role="alert">${esc(s.error || '')}</u></label>
+       <button class="btn btn--pay" type="button" data-signsend${busy}>${s.busy ? 'Sending…' : 'Email me a code'}</button>`;
+  const google = A.by('google') && !s.sent
+    ? `<button class="btn ${email ? 'btn--ghost' : 'btn--pay'}" type="button" data-signin>Continue with Google</button>` : '';
+  return `<div class="signbox">${email}${google}</div>`;
+}
+
+function account(sign) {
   const u = window.ACCOUNT.user();
   return `<section class="band band--tight wrap">
     <div class="headrow"><div><p class="eyebrow r">Your account</p><h2 class="r" style="--d:60ms">Your orders</h2>
@@ -747,7 +764,7 @@ function account() {
     ${u ? '<div id="acOrders" class="orders" aria-live="polite"><p class="quiet">Looking up your orders…</p></div>'
       : `<div class="empty"><span data-spark>${I.user}</span><h4>Sign in to follow your orders</h4>
          <p>See what is printing, what has shipped, and everything you have ordered before.</p>
-         <button class="btn btn--pay" data-signin>Continue with Google</button>
+         <div data-signplace>${signBox(sign)}</div>
          <p class="quiet" style="margin-top:1.2rem">Orders placed while signed in appear here. For anything earlier, ask us on WhatsApp.</p></div>`}
   </section>`;
 }
@@ -999,7 +1016,7 @@ function missingProduct() {
   </div>` : '');
 }
 
-return { account, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
+return { account, signBox, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
          reviewBlock, reviewsFor, reviewOne, stars, socialLine, soldCount, pinnedReviews,
          home, shop, product, custom, wishlist, faq, about, engineering,
          searchPage, noResults, notFound, errorPage, missingProduct, lostUnicorn };

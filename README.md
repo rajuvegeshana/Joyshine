@@ -190,17 +190,40 @@ the panel marked *paid*, then swap all three secrets and the Key ID for live one
 
 ## 4b. Customer accounts
 
-Customers sign in with Google and see their orders at `#/account`.
+Customers sign in and see their orders at `#/account`. There are two ways in,
+an emailed code and Google. Either works alone.
 
-1. Run `supabase/schema-10-accounts.sql` **first**. Before it, any signed-in
-   person counts as the owner. The list it prints at the end must hold only
-   your own sign-in.
-2. Google Cloud → create an OAuth client (Web application). Authorised redirect
+**First, whichever you use:** run `supabase/schema-10-accounts.sql`. Before it,
+any signed-in person counts as the owner. The list it prints at the end must
+hold only your own sign-in.
+
+**Emailed code**
+
+1. Open an account with an email-sending service (Resend, Brevo and others
+   work) and add the DNS records it gives you for `joyshine.in` at Hostinger.
+   Supabase's own sender will not do: it only writes to the project's own team
+   and stops at a couple of emails an hour.
+2. Supabase → Authentication → SMTP: paste the service's host, port, user and
+   password there and nowhere else. Send from an address at `joyshine.in`.
+3. Supabase → Authentication → Email templates: in **both** *Magic link or OTP*
+   and *Confirm sign up*, replace the link with `{{ .Token }}`. First-time
+   customers get the second one, so missing it breaks only new sign-ins.
+4. Supabase → Authentication → allow new users to sign up. Leave *Confirm email*
+   on: with it off, anybody could claim an address that is not theirs.
+5. Before opening it to customers, sign up a throwaway address **with a
+   password** through the API, sign in to the same address with a code, then try
+   the password. It must be refused. If it works, somebody could claim an
+   address early and read its orders later, so do not switch accounts on.
+6. Set `accounts.email` to `true` in `config.js`, run `./bump.sh`, commit, push.
+
+**Google**
+
+1. Google Cloud → create an OAuth client (Web application). Authorised redirect
    URI: `https://fofjkevcrzxlaqbetqhq.supabase.co/auth/v1/callback`.
-3. Supabase → Authentication → Providers → Google: paste the Client ID and
+2. Supabase → Authentication → Providers → Google: paste the Client ID and
    secret. Under URL Configuration add `https://joyshine.in/` to Redirect URLs.
-4. Supabase → Authentication → allow new users to sign up.
-5. Set `accounts.google` to `true` in `config.js`, run `./bump.sh`, commit, push.
+3. Supabase → Authentication → allow new users to sign up.
+4. Set `accounts.google` to `true` in `config.js`, run `./bump.sh`, commit, push.
 
 ---
 

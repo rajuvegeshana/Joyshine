@@ -12,7 +12,8 @@ window.ACCOUNT = (() => {
 
 const CFG = () => window.JOYSHINE.supabase || {};
 const base = () => CFG().url.replace(/\/+$/, '');
-const on = () => !!(window.JOYSHINE.accounts?.google && CFG().url && CFG().anonKey);
+const by = way => !!(window.JOYSHINE.accounts?.[way] && CFG().url && CFG().anonKey);
+const on = () => by('email') || by('google');
 
 const KEY = 'joyshine.account', PENDING = 'joyshine.account.pending';
 let session = null;
@@ -71,6 +72,34 @@ async function finish() {
   } catch { return 'Could not sign you in. Please try again.'; }
 }
 
+/* ---- A code by email ---------------------------------------
+   No password to forget or leak. Both return a sentence if it
+   went wrong, otherwise ''. Asking for a code answers the same
+   way whether or not the address has an account, so the form
+   cannot be used to find out who shops here. */
+const post = (path, body) => fetch(`${base()}/auth/v1/${path}`, { method: 'POST', headers: head(), body: JSON.stringify(body) });
+
+async function sendCode(email) {
+  try {
+    const r = await post('otp', { email, create_user: true });
+    if (r.ok) return '';
+    const code = (await r.json().catch(() => ({}))).error_code || '';
+    if (r.status === 429) return 'Too many codes were asked for just now. Please wait a few minutes and try again.';
+    if (code === 'email_address_invalid' || code === 'validation_failed') return 'That email address does not look right.';
+    return 'We could not send a code just now. You can still order on WhatsApp.';
+  } catch { return 'Could not reach us. Check your connection and try again.'; }
+}
+
+async function useCode(email, code) {
+  try {
+    const r = await post('verify', { type: 'email', email, token: code });
+    if (r.ok) { const s = await r.json(); if (s.access_token && s.user) { keep(s); return ''; } }
+    if (r.status === 429) return 'Too many tries. Please wait a few minutes.';
+    if (r.status >= 500) return 'Something went wrong at our end. Please try again.';
+    return 'That code is wrong or has expired. Check the newest email from us.';
+  } catch { return 'Could not reach us. Check your connection and try again.'; }
+}
+
 /* A token that is good for the next minute, or '' for a guest. */
 let renewing = null;
 async function token() {
@@ -105,5 +134,5 @@ async function orders() {
   return r.json();
 }
 
-return { on, user, signIn, finish, signOut, token, orders };
+return { on, by, user, signIn, sendCode, useCode, finish, signOut, token, orders };
 })();
