@@ -326,7 +326,9 @@ preview** turns it off.
 ## Things to be careful about
 
 **Never share your Razorpay Key Secret.** The Key ID in the panel is fine and
-public by design. The Secret stays in the Razorpay dashboard.
+public by design. The Secret belongs in two places: the Razorpay dashboard, and
+Supabase under Edge Functions, Secrets, where you paste it yourself. Never put
+it in the panel, an email or a chat.
 
 **Don't put passwords on your clipboard while using the panel.** Anything that
 pastes on your behalf gets whatever is sitting there.

@@ -917,20 +917,19 @@ async function sendOrder() {
 /* No message goes anywhere here, so the saved row is the only trace of
    this order. The customer is thanked only once the database has it. */
 async function placeOrder() {
-  const items = waItems, who = F(), t = S.totals(items);
+  const items = waItems, who = F(), t = S.totals(items), row = orderRow('website', items, t, who), pics = items.map(picOf);
   sending = true; $('#waSend').disabled = true; $('#waSend').textContent = 'Placing your order…';
-  const saved = await window.CATALOGUE.placeOrder(orderRow('website', items, t, who), attempt);
+  const saved = await window.CATALOGUE.placeOrder(row, attempt);
   sending = false; waTotal(); validateOrder(false);
   if (!saved) { toast(`Your order was not placed. Please try again. If it keeps happening, write to ${CFG.brand.email}.`, I.info, 8000); return; }
 
   S.write(S.K.buyer, who);
-  const lines = linesOf(items);
   bought(items, t, saved.ref, 'website');
   if (t.off) { window.PROMO.claim(); window.PROMO.clear(); }
   closePanels(); paintCart(); badge(); confetti();
-  donePage({ icon: I.check, title: 'Thank you, we have your order', lines, total: t.grand, track: saved.tracked,
-    lede: `Your order number is <b>${esc(saved.ref)}</b>. We will contact you on <b>${esc(who.phone)}</b> to confirm it and arrange payment. Nothing has been charged.`,
-    tab: 'Order placed' });
+  donePage({ icon: I.check, title: 'Thank you, we have your order', row, pics, ref: saved.ref, track: saved.tracked,
+    lede: `We will contact you on <b>${esc(who.phone)}</b> to confirm it and arrange payment. Nothing has been charged.`,
+    pay: 'Not paid yet', tab: 'Order placed' });
 }
 
 function openWhatsApp(text) {
@@ -1115,7 +1114,7 @@ async function payNow() {
   try {
     if (!await codeStillGood(items)) return ready();
     S.write(S.K.buyer, who);
-    const t = S.totals(items);
+    const t = S.totals(items), row = orderRow('razorpay', items, t, who), pics = items.map(picOf);
     const [, token] = await Promise.all([
       loadRazorpay().catch(() => { rzp = null; throw new Error('Could not open the payment page. Check your connection and try again.'); }),
       window.ACCOUNT.token()]);
@@ -1127,34 +1126,78 @@ async function payNow() {
       prefill: { name: who.name, contact: who.phone, email: who.email },
       theme: { color: CFG.razorpay.themeColor },
       modal: { ondismiss: ready },
-      handler: r => { ready(); paid(o, r, items, t); },
+      handler: r => { ready(); paid(o, r, items, t, row, pics); },
     }).open();
   } catch (e) { ready(); toast(e.message, I.info, 7000); }
 }
 
-const linesOf = items => items.map(it => `${S.byId(it.id).name} × ${it.qty}`);
 function bought(items, t, ref, how) {
   GA.event('purchase', { transaction_id: ref, currency: CFG.currency, value: t.grand, shipping: t.ship,
     coupon: t.code || undefined, affiliation: how,
     items: items.map(it => GA.item(S.byId(it.id), it.qty, S.variantText(S.byId(it.id), it.v))) });
   if (items === S.cart) S.clearCart();
 }
-function donePage({ icon, title, lede, lines, total, track, tab }) {
+/* the photo of the choice they made, or the drawing if it has none */
+function picOf(it) {
+  const p = S.byId(it.id), src = S.variantPhoto(p, it.v);
+  return src ? `<img src="${esc(src)}" alt="">` : `<svg viewBox="0 0 200 200" aria-hidden="true">${p.art}</svg>`;
+}
+
+/* What was ordered, where it goes, what happens next and who to ask. A
+   guest has no other copy of this, so it repeats everything we hold.
+   `sure` is false only while a payment is still being confirmed. */
+function donePage({ icon, title, lede, row, pics, ref, track, pay, tab, sure = true }) {
+  const c = row.customer, t = row.totals, pickup = c.mode === 'Pickup', L = CFG.legal || {};
+  const extra = i => [i.variant, ...(i.options ? Object.entries(i.options).map(([k, v]) => `${k}: ${/^https?:/.test(v) ? 'file attached' : v}`) : [i.note])]
+    .filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('');
+  const sum = (label, value, cls = '') => `<div${cls ? ` class="${cls}"` : ''}><span>${label}</span><span class="num">${value}</span></div>`;
+  const next = [
+    pay === 'Not paid yet' ? ['We contact you', 'To confirm your order and arrange payment.'] : ['Order received', 'Your payment is with us.'],
+    ['We print it', L.dispatchDays ? `Usually ready in ${esc(L.dispatchDays)} working days. Personalised pieces can take longer.` : 'Each piece is made after you order.'],
+    pickup ? ['You collect it', 'We tell you when it is ready and where to come.']
+      : ['We send it', `You get the courier tracking link${L.deliveryDays ? `. Delivery usually takes ${esc(L.deliveryDays)} working days` : ''}.`],
+  ];
   $('#view').innerHTML = `<section class="band wrap"><div class="done done--big">${icon}
     <h2>${title}</h2>
+    <p class="done__ref">Order number <b class="num">${esc(ref)}</b></p>
     <p class="lede">${lede}</p>
-    <ul class="done__list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}
-      <li class="done__tot">Total <b class="num">${money(total)}</b></li></ul>
-    <div class="hero__cta">
-      ${track ? '<a class="btn btn--pay" href="#/account">Track this order</a>' : ''}
-      <a class="btn btn--ghost" href="#/shop">Continue shopping</a>
-    </div></div></section>`;
+    ${track ? '<a class="btn btn--pay" href="#/account">Track this order</a>' : '<p class="quiet">Please save this order number. You will need it if you contact us.</p>'}
+    </div>
+    <div class="receipt">
+      <div class="receipt__side"><article class="order">
+        <header><h3>What you ordered</h3><span class="order__pay${pay === 'Paid' ? ' on' : ''}">${pay}</span></header>
+        <div>${row.items.map((i, n) => `<div class="line"><span class="line__art">${pics[n]}</span>
+          <div><h4>${esc(i.name)}</h4>${extra(i)}<small>Quantity ${esc(i.qty)}</small></div>
+          <div class="line__right"><b class="num">${money(i.total)}</b></div></div>`).join('')}</div>
+        <div class="totals">
+          ${sum('Subtotal', money(t.sub))}
+          ${t.off ? sum(`Code ${esc(t.code)}`, '&minus;' + money(t.off), 'free') : ''}
+          ${sum('Shipping', t.ship ? money(t.ship) : 'Free')}
+          <div class="grand"><span>Total</span><b class="num">${money(t.grand)}</b></div>
+        </div>
+      </article>
+        ${sure ? `<article class="order"><h3>What happens next</h3>
+          <ol class="nexts">${next.map(([h, p]) => `<li><b>${h}</b><span>${p}</span></li>`).join('')}</ol></article>` : ''}
+      </div>
+      <div class="receipt__side">
+        <article class="order"><h3>${pickup ? 'Collecting it yourself' : 'Delivering to'}</h3>
+          <address>${[c.name, ...(pickup ? [] : [c.address, c.landmark && 'Landmark: ' + c.landmark, [c.city, c.pin].filter(Boolean).join(' '), c.state]), c.phone, c.email]
+            .filter(Boolean).map(esc).join('<br>')}</address>
+          ${c.notes ? `<p class="quiet">Your note: ${esc(c.notes)}</p>` : ''}</article>
+        <article class="order"><h3>Need help?</h3>
+          <p class="quiet">To change something or ask a question, message us with your order number.</p>
+          <div class="receipt__help">
+            <button class="btn btn--wa btn--sm" type="button" data-askorder="${esc(ref)}">${I.wa}WhatsApp us</button>
+            <a class="btn btn--ghost btn--sm" href="mailto:${esc(CFG.brand.email)}?subject=${encodeURIComponent('Order ' + ref)}">Email us</a>
+            <a class="btn btn--ghost btn--sm" href="#/faq">Read the FAQ</a></div></article>
+      </div>
+    </div>
+    <div class="hero__cta receipt__end"><a class="btn btn--ghost" href="#/shop">Continue shopping</a></div></section>`;
   document.title = tab + ' · ' + CFG.brand.name;
   scrollTo({ top: 0, behavior: 'instant' });
 }
 
-async function paid(o, r, items, t) {
-  const lines = linesOf(items);
+async function paid(o, r, items, t, row, pics) {
   bought(items, t, o.ref, 'razorpay');
   if (t.off) window.PROMO.clear();
   closePanels(); paintCart(); badge();
@@ -1169,11 +1212,11 @@ async function paid(o, r, items, t) {
                              signature: r.razorpay_signature })).ref;
   } catch {}
   if (sure) confetti();
-  donePage({ icon: sure ? I.check : I.info, lines, total: t.grand, track: !!window.ACCOUNT.user(),
+  donePage({ icon: sure ? I.check : I.info, row, pics, ref: o.ref, track: !!window.ACCOUNT.user(), sure,
     title: sure ? 'Thank you, your order is confirmed' : 'We are still confirming your payment',
-    lede: sure ? `Your order number is <b>${esc(o.ref)}</b>. We will message you when it starts printing.`
+    lede: sure ? 'Your payment has reached us and we will start on your order.'
       : `Please do not pay again. Keep order number <b>${esc(o.ref)}</b> and payment id <b>${esc(r.razorpay_payment_id)}</b>, and write to <a href="mailto:${esc(CFG.brand.email)}">${esc(CFG.brand.email)}</a> if you do not hear from us.`,
-    tab: sure ? 'Order confirmed' : 'Confirming payment' });
+    pay: sure ? 'Paid' : 'Being confirmed', tab: sure ? 'Order confirmed' : 'Confirming payment' });
 }
 
 /* ===== RECORDING ==========================================
