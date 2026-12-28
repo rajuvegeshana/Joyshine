@@ -50,6 +50,8 @@ supabase/           eight SQL files, all of them run already
 | `cloud.js` | 272 | Supabase REST client — auth, settings, tables, uploads |
 | `settings.js` | 111 | Merges Supabase → site.json → defaults, in that order |
 | `catalogue.js` | 153 | Loads products/reviews/sales; customer file upload; line-up |
+| `marked.js` | — | Generated list of older uploads that have a watermarked copy in `assets/img/marked` |
+| `stamp.js` | — | Panel only: puts the watermark on product photos as they are uploaded |
 | `customise.js` | 251 | Per-product custom fields (text, dropdown, colour, upload) |
 | `promo.js` | 167 | Ribbon, welcome popup, discount codes, visit counting |
 | `analytics.js` | 98 | GA4 behind a consent notice — nothing loads until agreed |
@@ -161,6 +163,11 @@ field for anything already on a drive.
 **Per-product customisation** — the owner defines fields per product (short
 text, long text, dropdown, colour, file upload), and the customer fills them in
 before adding to the cart.
+
+**Watermark** — every product photo carries the unicorn mark. New uploads are
+stamped in the browser (`stamp.js`); the 87 older ones are swapped for stamped
+copies in `store.js` `variantImages`, so their Supabase files stay clean. The
+clean originals and the script are in `Branding/`, beside this folder.
 
 **Product photos** — the PDP gallery is multi-image with thumbnails, and
 **swiping left or right on the main image advances through them** on touch.

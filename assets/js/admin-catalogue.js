@@ -413,7 +413,7 @@ function productForm(r) {
 
   <div class="ad-card">
     <h3>Product images</h3>
-    <p class="ad-p">Upload multiple photos — they show in the gallery. First image is the primary. Adding images per option/variant below overrides these on a per-colour basis.</p>
+    <p class="ad-p">Upload multiple photos — they show in the gallery. First image is the primary. The Joyshine watermark is added for you, so upload the clean photo. Adding images per option/variant below overrides these on a per-colour basis.</p>
     <div id="prodGallery" class="ad-gallery"></div>
     <div class="ad-up" data-gallerydrop="product">
       <input type="file" id="f_galfile" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple hidden>
@@ -1435,7 +1435,7 @@ async function putGalleryImage(file) {
   if (!/^image\//.test(file.type)) { if (msg) msg.textContent = 'That is not an image file'; return; }
   if (msg) msg.textContent = 'Uploading ' + file.name + '…';
   try {
-    const url = await CLOUD.uploadImage(file);
+    const url = await CLOUD.uploadImage(await stampPhoto(file));
     productImagesDraft.push(url);
     paintProductGallery();
     wireGalleryInput();
@@ -1770,7 +1770,7 @@ function wire(t) {
         const files = [...e.target.files]; e.target.value = '';
         if (msg) msg.textContent = 'Uploading…';
         for (const f of files) {
-          const url = await CLOUD.uploadImage(f).catch(() => null);
+          const url = await stampPhoto(f).then(CLOUD.uploadImage).catch(() => null);
           if (url) imgs.push(url);
         }
         if (msg) msg.textContent = 'or drag here';

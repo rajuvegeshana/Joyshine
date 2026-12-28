@@ -154,7 +154,17 @@ function variantProcessingTime(p, v) {
 
 /* ordered list of images for current selection with fallback hierarchy:
    exact variant images → colour/option value images → productImages → p.photo */
-function variantImages(p, v) {
+const variantImages = (p, v) => pickImages(p, v).map(marked);
+
+/* Photos uploaded before the panel stamped them have a watermarked copy in
+   assets/img/marked. Swapping here covers the cards, product page and bag at
+   once, and leaves the owner's uploads in Supabase as they were. */
+function marked(url) {
+  const name = /\/product-images\/([^/?#]+)$/.exec(url || '')?.[1];
+  return name && window.MARKED?.has(name) ? 'assets/img/marked/' + name : url;
+}
+
+function pickImages(p, v) {
   /* exact variant images */
   const e = variantEntry(p, v);
   if (e?.images?.length) return e.images;
