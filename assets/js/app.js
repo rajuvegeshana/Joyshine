@@ -1410,7 +1410,7 @@ async function boot() {
     if (e.target.name === 'mode') {
       const del = e.target.value === 'Delivery';
       $('#addrBlock').hidden = !del;
-      ['f_pin', 'f_addr', 'f_city', 'f_state'].forEach(id => $('#' + id).disabled = !del);
+      ['f_pin', 'f_flat', 'f_addr', 'f_city', 'f_state'].forEach(id => $('#' + id).disabled = !del);
       validateOrder(false); buildOrderPreview();
     }
   });
