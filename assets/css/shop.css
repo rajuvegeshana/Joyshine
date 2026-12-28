@@ -12,7 +12,7 @@
 .skip:focus { top: 1rem; }
 
 /* ===== header tools ====================================== */
-.tools { display: flex; align-items: center; gap: .45rem; }
+.tools { display: flex; align-items: center; gap: .45rem; margin-left: auto; }
 .iconbtn {
   width: 38px; height: 38px; display: grid; place-items: center; position: relative;
   border-radius: var(--r-btn); border: var(--border-w) solid var(--line);

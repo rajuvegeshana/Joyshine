@@ -153,6 +153,15 @@ section { position: relative; }
   transform: scaleX(0); transform-origin: left;
   transition: transform .35s var(--ease);
 }
+/* tablets: the full menu is a little too wide here, and the tools used to
+   drop to a second row on the left */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .topbar__in { column-gap: .6rem; }
+  .nav { gap: .2rem; }
+  .nav a { padding-inline: .45rem; }
+  .nav a::after { left: .45rem; right: .45rem; }
+  .cartbtn__t { display: none; }
+}
 .nav a:hover { color: var(--ink-strong); }
 .nav a:hover::after { transform: scaleX(1); }
 
