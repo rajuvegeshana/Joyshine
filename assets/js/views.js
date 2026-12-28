@@ -734,12 +734,51 @@ function wishlist() {
   </section>`;
 }
 
+/* ---------- ACCOUNT --------------------------------------- */
+const STEPS = [['new', 'Received'], ['printing', 'Printing'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
+const day = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function account() {
+  const u = window.ACCOUNT.user();
+  return `<section class="band band--tight wrap">
+    <div class="headrow"><div><p class="eyebrow r">Your account</p><h2 class="r" style="--d:60ms">Your orders</h2>
+      ${u ? `<p class="quiet">Signed in as ${esc(u.email)}</p>` : ''}</div>
+      ${u ? '<button class="btn btn--ghost btn--sm" id="acSignOut">Sign out</button>' : ''}</div>
+    ${u ? '<div id="acOrders" class="orders" aria-live="polite"><p class="quiet">Looking up your orders…</p></div>'
+      : `<div class="empty"><span data-spark>${I.user}</span><h4>Sign in to follow your orders</h4>
+         <p>See what is printing, what has shipped, and everything you have ordered before.</p>
+         <button class="btn btn--pay" data-signin>Continue with Google</button>
+         <p class="quiet" style="margin-top:1.2rem">Orders placed while signed in appear here. For anything earlier, ask us on WhatsApp.</p></div>`}
+  </section>`;
+}
+
+/* only an https link is ever made clickable */
+const safeLink = u => { try { return new URL(u).protocol === 'https:' ? u : ''; } catch { return ''; } };
+
+function orderCard(o) {
+  const at = STEPS.findIndex(([k]) => k === o.status);
+  const when = Object.fromEntries((o.history || []).map(h => [h.status, h.at]));
+  const link = safeLink(o.tracking_url);
+  return `<article class="order">
+    <header><div><b class="num">${esc(o.ref)}</b><span class="quiet">${day(o.created_at)}</span></div>
+      <span class="order__pay${o.paid_at ? ' on' : ''}">${o.paid_at ? 'Paid' : 'Ordered on WhatsApp'}</span></header>
+    ${at < 0 ? `<p class="order__off">${o.status === 'cancelled' ? 'This order was cancelled.' : esc(o.status)}</p>`
+      : `<ol class="steps">${STEPS.map(([k, label], i) => `<li class="${i <= at ? 'on' : ''}"${i === at ? ' aria-current="step"' : ''}>
+          <span>${label}</span>${i <= at && when[k] ? `<small class="num">${day(when[k])}</small>` : ''}</li>`).join('')}</ol>`}
+    ${o.courier || o.tracking_no || link ? `<p class="order__ship">${[esc(o.courier), o.tracking_no ? `<b class="num">${esc(o.tracking_no)}</b>` : ''].filter(Boolean).join(' · ')}
+      ${link ? `<a class="btn btn--ghost btn--sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Track parcel</a>` : ''}</p>` : ''}
+    <ul>${(o.items || []).map(i => `<li><span>${esc(i.name)} × ${esc(i.qty)}${i.variant ? `<small>${esc(i.variant)}</small>` : ''}</span><b class="num">${money(i.total)}</b></li>`).join('')}
+      <li class="order__tot"><span>Total${o.totals?.ship ? ` with ${money(o.totals.ship)} shipping` : ''}</span><b class="num">${money(o.totals?.grand || 0)}</b></li></ul>
+    <button class="linky" data-askorder="${esc(o.ref)}">Ask about this order</button>
+  </article>`;
+}
+
 const FAQ = [
   ['Orders', [
     /* a function, so it is read after the owner's settings have loaded */
     ['How do I order?', () => !S.canPay() ? 'On WhatsApp. Add what you like to your cart, press Order on WhatsApp and fill in your address. We hand you a ready-made message to send us.'
       : 'Two ways. Buy now takes you straight to Razorpay for UPI, card, wallet or netbanking. Or press the WhatsApp button — fill in your address here and we hand you a ready-made message to send us.'],
-    ['How can I track my order?', 'We send the courier tracking link on WhatsApp the day it ships. Reply to that thread any time for an update.'],
+    ['How can I track my order?', () => (window.ACCOUNT.on() ? 'If you were signed in when you ordered, open Your orders from the person icon at the top. ' : '') + 'We send the courier tracking link on WhatsApp the day it ships. Reply to that thread any time for an update.'],
   ]],
   ['Custom printing', [
     ['Can I upload my own design?', 'Yes. Use the Custom Print page, then attach the image in WhatsApp when it opens. A photo or a rough sketch is enough to start.'],
@@ -960,7 +999,7 @@ function missingProduct() {
   </div>` : '');
 }
 
-return { I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
+return { account, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
          reviewBlock, reviewsFor, reviewOne, stars, socialLine, soldCount, pinnedReviews,
          home, shop, product, custom, wishlist, faq, about, engineering,
          searchPage, noResults, notFound, errorPage, missingProduct, lostUnicorn };

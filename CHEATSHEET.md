@@ -30,7 +30,7 @@ Visitor → joyshine.in (GitHub Pages, static files)
                 ├── reads settings + products from Supabase
                 │     └── if Supabase is down: uses the built-in copy, shop still works
                 │
-                ├── Buy now  → Razorpay checkout → order recorded in Supabase
+                ├── Buy now  → `pay` function sets the price → Razorpay → order recorded once confirmed
                 └── WhatsApp → message pre-filled → order recorded in Supabase
 
 You → joyshine.in/admin.html → sign in → change things → Publish

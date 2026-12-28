@@ -266,8 +266,12 @@ Every order placed on the shop, whether paid by Razorpay or sent on WhatsApp.
 Items, variants, totals, the delivery address, and a status you move through
 *new → printing → packed → shipped → delivered*.
 
-**Important:** this records what the customer asked for. It is not proof that
-money arrived. Always check Razorpay for that.
+**Paid** on an order means Razorpay confirmed the money. An order without it is
+what a customer asked for on WhatsApp, and is not proof that money arrived.
+
+Open **Details** to add the courier, tracking number and tracking link. If the
+customer was signed in when they ordered, they see these and the status under
+*Your orders* straight away. Otherwise send them on WhatsApp as usual.
 
 ### Requests
 Custom print enquiries. Everything they filled in, with the status moving

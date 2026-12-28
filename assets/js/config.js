@@ -26,12 +26,18 @@ window.JOYSHINE = {
 
   /* ---- Razorpay ----------------------------------------------
      Add your Key ID (Dashboard - Account & Settings - API Keys).
-     Until then Buy now shows a reminder instead of opening.
-     orderEndpoint is optional; see README section 3.             */
+     Until then the shop offers WhatsApp only. Set up the `pay`
+     function first: see README section 4.                        */
   razorpay: {
     keyId: 'rzp_test_REPLACE_ME',
-    orderEndpoint: null,
     themeColor: '#9b7bff',
+  },
+
+  /* ---- Customer accounts -------------------------------------
+     Leave off until schema-10-accounts.sql has been run and Google
+     is switched on in Supabase; see README section 4b.            */
+  accounts: {
+    google: false,
   },
 
   /* ---- Money & shipping ------------------------------------ */

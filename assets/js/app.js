@@ -121,6 +121,8 @@ function render() {
     case 'engineering':
       html = V.engineering();
       title = CFG.engineering.name + ' · ' + CFG.brand.name; break;
+    case 'account':  if (!window.ACCOUNT.on()) { html = V.notFound(); break; }
+                     html = V.account(); title = 'Your orders · ' + title; break;
     case 'faq':      html = V.faq(); title = 'FAQ · ' + title; break;
     case 'privacy':  html = LEGAL.privacy();  title = 'Privacy · ' + CFG.brand.name; break;
     case 'terms':    html = LEGAL.terms();    title = 'Terms · ' + CFG.brand.name; break;
@@ -146,6 +148,7 @@ function render() {
   reveals(view); sparkles();
   const track = $('#stripTrack'); if (track) track.innerHTML += track.innerHTML;
   if (seg[0] === 'custom') setupCustom(q);
+  if ($('#acOrders')) paintOrders();
   if (pdp) syncPdp();
   markNav();
   GA.page(parse().path, title);
@@ -612,11 +615,54 @@ function goSearch(q) {
   location.hash = '#/search?q=' + encodeURIComponent(q.trim());
 }
 
-/* ===== WHATSAPP ORDER ===================================== */
-let waItems = [];
+/* ===== ACCOUNT ============================================ */
+async function paintOrders() {
+  let html;
+  try {
+    const list = await window.ACCOUNT.orders();
+    if (!list) return render();           // the session has lapsed: offer to sign in again
+    html = list.length ? list.map(V.orderCard).join('')
+      : V.empty('No orders yet', 'Order while you are signed in and you can follow it from here.',
+                '<a class="btn btn--pay btn--sm" href="#/shop">Explore products</a>');
+  } catch {
+    html = V.empty('Could not load your orders', 'Your orders are safe. Check your connection and try again.',
+                   '<button class="btn btn--ghost btn--sm" id="acRetry">Try again</button>');
+  }
+  const box = $('#acOrders'); if (box) box.innerHTML = html;
+}
 
-function openWA(items) {
-  waItems = items;
+function showAccount() {
+  const link = $('#acctLink'); if (link) link.hidden = !window.ACCOUNT.on();
+}
+
+/* leaves for Google and comes back to this same page, so what has
+   been typed into the order form is put away first */
+function signIn() {
+  if ($('#waPanel').classList.contains('on')) S.write(S.K.buyer, F());
+  window.ACCOUNT.signIn().catch(() => toast('Could not reach Google. Please try again.', I.info));
+}
+
+/* ===== ORDER DETAILS =======================================
+   One form for both ways to buy. Paying online asks for the
+   address first: a paid order with nowhere to send it is the
+   one mistake a customer cannot put right by themselves.      */
+let waItems = [], paying = false;
+
+function openWA(items, online = false) {
+  waItems = items; paying = online;
+  const title = online ? 'Delivery and payment' : 'Order on WhatsApp';
+  $('#waPanel').setAttribute('aria-label', title);
+  $('#waTitle').textContent = title;
+  $('#waNote').textContent = online
+    ? 'Tell us where it goes, then pay by UPI, card or netbanking through Razorpay.'
+    : 'Nothing is sent from this page. We build the message, WhatsApp opens, you press send.';
+  $('#waPreviewBox').hidden = online;
+  $('#waSend').hidden = online; $('#paySend').hidden = !online;
+  const ask = $('#waAccount'), u = window.ACCOUNT.user();
+  ask.hidden = !window.ACCOUNT.on();
+  ask.innerHTML = u ? `This order will be saved to ${esc(u.email)}.`
+    : '<button class="linky" type="button" data-signin>Sign in with Google</button> first if you want to track this order here.';
+  if (u) { if (!$('#f_name').value) $('#f_name').value = u.name; if (!$('#f_email').value) $('#f_email').value = u.email; }
   waTotal();
   buildOrderPreview(); validateOrder(false);
   openPanel('#waPanel');
@@ -625,6 +671,7 @@ function openWA(items) {
 function waTotal() {
   const t = S.totals(waItems);
   $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${money(t.grand)}`;
+  $('#paySend').innerHTML = `${I.bolt}Pay ${money(t.grand)}`;
 }
 
 const F = () => ({
@@ -755,7 +802,7 @@ function validateOrder(showAll) {
     if (bad) ok = false;
     if (showAll || el.dataset.touched) { el.setAttribute('aria-invalid', String(bad)); if (u) u.textContent = bad ? res : ''; }
   }
-  $('#waSend').disabled = !ok;
+  $('#waSend').disabled = $('#paySend').disabled = !ok;
   return ok;
 }
 
@@ -797,7 +844,7 @@ async function sendOrder() {
   if (!good) { waTotal(); buildOrderPreview(); return; }
   S.write(S.K.buyer, F());
   const wt = S.totals(waItems);
-  recordOrder('whatsapp', waItems, wt, null, F());
+  recordOrder(waItems, wt, F());
   if (wt.off) window.PROMO.claim();
   GA.event('purchase', { transaction_id: 'WA-' + Date.now().toString(36), currency: CFG.currency,
     value: wt.grand, shipping: wt.ship, coupon: wt.code || undefined, affiliation: 'whatsapp',
@@ -957,74 +1004,95 @@ function loadRazorpay() {
   return rzp;
 }
 
-async function pay(items, btn) {
-  if (!S.totals(items).grand) return;
-  if (!S.canPay()) { toast('Online payment is not available yet. Please order on WhatsApp.', I.info, 5500); return; }
-  const label = btn && btn.innerHTML;
-  if (btn) { btn.disabled = true; btn.innerHTML = 'Opening Razorpay…'; }
-  if (!await codeStillGood(items)) { if (btn) { btn.disabled = false; btn.innerHTML = label; } return; }
-  /* fixed here: what is charged, shown and recorded is this one total */
-  const t = S.totals(items);
-  try { await loadRazorpay(); }
-  catch { if (btn) { btn.disabled = false; btn.innerHTML = label; } toast('Razorpay needs an internet connection', I.info); return; }
-
-  const summary = items.map(it => `${S.byId(it.id).name} x${it.qty}`).join(', ');
-  const buyer = S.read(S.K.buyer, {}) || {};
-  const opts = {
-    key: CFG.razorpay.keyId, amount: t.grand * 100, currency: CFG.currency,
-    name: CFG.brand.name, description: summary.slice(0, 250),
-    prefill: { name: buyer.name || '', contact: buyer.phone || '', email: buyer.email || '' },
-    notes: { items: summary.slice(0, 250), shipping: String(t.ship), ...(t.code ? { coupon: `${t.code} -${t.off}` } : {}) },
-    theme: { color: CFG.razorpay.themeColor },
-    modal: { ondismiss: () => { if (btn) { btn.disabled = false; btn.innerHTML = label; } } },
-    handler: r => { if (btn) { btn.disabled = false; btn.innerHTML = label; } paid(r.razorpay_payment_id, items, t); },
-  };
-  if (CFG.razorpay.orderEndpoint) {
-    try {
-      const r = await fetch(CFG.razorpay.orderEndpoint, { method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: t.grand * 100, currency: CFG.currency, items }) });
-      const o = await r.json(); if (o?.id) opts.order_id = o.id;
-    } catch {}
-  }
-  new window.Razorpay(opts).open();
+/* The `pay` function in Supabase sets the price and checks the
+   signature. Nothing in this file can mark an order as paid. */
+async function askPay(body) {
+  let r;
+  try {
+    r = await fetch(CFG.supabase.url.replace(/\/+$/, '') + '/functions/v1/pay', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CFG.supabase.anonKey }, body: JSON.stringify(body) });
+  } catch { throw new Error('Could not reach the shop. Check your connection and try again.'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Something went wrong at our end. Please try again, or order on WhatsApp.');
+  return d;
 }
 
-const settled = new Set();     // payment ids already recorded
-function paid(paymentId, items, t) {
-  if (settled.has(paymentId)) return;
-  settled.add(paymentId);
-  recordOrder('razorpay', items, t, paymentId);
-  if (t.off) { window.PROMO.claim(); window.PROMO.clear(); }
-  const fromCart = items === S.cart;
-  const lines = items.map(it => { const p = S.byId(it.id); return `${p.name} × ${it.qty}`; });
-  if (fromCart) S.clearCart();
-  closePanels(); paintCart(); badge(); confetti();
-  $('#view').innerHTML = `<section class="band wrap"><div class="done done--big">${I.check}
-    <h2>Yay! Your ${esc(CFG.brand.name)} order is confirmed! ✨</h2>
-    <p class="lede">Payment <b>${esc(paymentId)}</b> received. We have your order and will message you on WhatsApp with the print slot and tracking.</p>
+function customerOf(who) {
+  return { name: who.name || '', phone: who.phone || '', email: who.email || '',
+           address: addrLine(who) || who.addr || '', landmark: who.mark || '', city: who.city || '',
+           pin: who.pin || '', state: who.state || '', mode: who.mode || '', notes: who.notes || '' };
+}
+
+let paymentOpen = false;
+async function payNow() {
+  if (paymentOpen) return;
+  if (!S.canPay()) { toast('Online payment is not available yet. Please order on WhatsApp.', I.info, 5500); return; }
+  if (!validateOrder(true)) { $('[aria-invalid="true"]')?.focus(); toast('A few fields still need you', I.info); return; }
+  const btn = $('#paySend'), items = waItems, who = F();
+  const ready = () => { paymentOpen = false; waTotal(); validateOrder(false); };
+  paymentOpen = true; btn.disabled = true; btn.textContent = 'Opening payment…';
+  try {
+    if (!await codeStillGood(items)) return ready();
+    S.write(S.K.buyer, who);
+    const t = S.totals(items);
+    const [, token] = await Promise.all([
+      loadRazorpay().catch(() => { rzp = null; throw new Error('Could not open the payment page. Check your connection and try again.'); }),
+      window.ACCOUNT.token()]);
+    const o = await askPay({ action: 'create', token, code: t.code, expect: t.grand, customer: customerOf(who),
+      items: items.map(it => ({ id: it.id, v: it.v, qty: it.qty, note: it.note, opts: it.opts || null })) });
+    new window.Razorpay({
+      key: o.key, order_id: o.order_id, amount: o.amount, currency: CFG.currency,
+      name: CFG.brand.name, description: `Order ${o.ref}`,
+      prefill: { name: who.name, contact: who.phone, email: who.email },
+      theme: { color: CFG.razorpay.themeColor },
+      modal: { ondismiss: ready },
+      handler: r => { ready(); paid(o, r, items, t); },
+    }).open();
+  } catch (e) { ready(); toast(e.message, I.info, 7000); }
+}
+
+async function paid(o, r, items, t) {
+  const lines = items.map(it => `${S.byId(it.id).name} × ${it.qty}`);
+  GA.event('purchase', { transaction_id: o.ref, currency: CFG.currency, value: t.grand, shipping: t.ship,
+    coupon: t.code || undefined, affiliation: 'razorpay',
+    items: items.map(it => GA.item(S.byId(it.id), it.qty, S.variantText(S.byId(it.id), it.v))) });
+  if (items === S.cart) S.clearCart();
+  if (t.off) window.PROMO.clear();
+  closePanels(); paintCart(); badge();
+  $('#view').innerHTML = `<section class="band wrap"><div class="done done--big">${I.info}
+    <h2>Confirming your payment</h2><p class="lede">This takes a few seconds. Please keep this page open.</p></div></section>`;
+
+  /* The customer has paid by now. If we cannot confirm it from here the
+     webhook will, so this never tells them that it failed. */
+  let sure = false;
+  try {
+    sure = !!(await askPay({ action: 'verify', order_id: r.razorpay_order_id, payment_id: r.razorpay_payment_id,
+                             signature: r.razorpay_signature })).ref;
+  } catch {}
+  if (sure) confetti();
+  $('#view').innerHTML = `<section class="band wrap"><div class="done done--big">${sure ? I.check : I.info}
+    <h2>${sure ? 'Thank you, your order is confirmed' : 'We are still confirming your payment'}</h2>
+    <p class="lede">${sure ? `Your order number is <b>${esc(o.ref)}</b>. We will message you on WhatsApp when it starts printing.`
+      : `Please do not pay again. Keep order number <b>${esc(o.ref)}</b> and payment id <b>${esc(r.razorpay_payment_id)}</b>, and message us if you do not hear from us.`}</p>
     <ul class="done__list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}
-      <li class="done__tot">Total paid <b class="num">${money(t.grand)}</b></li></ul>
-    <p class="quiet">Dispatch in 2-4 working days. Keep this payment id for reference.</p>
+      <li class="done__tot">Total <b class="num">${money(t.grand)}</b></li></ul>
     <div class="hero__cta">
-      <button class="btn btn--wa" id="afterWa">${I.wa}Send us your address</button>
+      ${window.ACCOUNT.user() ? '<a class="btn btn--pay" href="#/account">Track this order</a>' : ''}
+      <button class="btn btn--wa" data-askorder="${esc(o.ref)}">${I.wa}Message us</button>
       <a class="btn btn--ghost" href="#/shop">Continue shopping</a>
     </div></div></section>`;
-  document.title = 'Order confirmed · ' + CFG.brand.name;
-  reveals();
-  $('#afterWa').onclick = () => openWhatsApp(
-    `*Order paid*\n\nPayment id: ${paymentId}\nTotal: ${money(t.grand)}\n\n${lines.join('\n')}\n\nMy delivery address:\n`);
+  document.title = (sure ? 'Order confirmed · ' : 'Confirming payment · ') + CFG.brand.name;
+  scrollTo({ top: 0, behavior: 'instant' });
 }
 
 /* ===== RECORDING ==========================================
-   A copy of every order and custom request goes to Supabase so
-   the dashboard has something to show. It is a record of what
-   the customer asked for, not proof of payment — nothing here
-   is server-verified. If it fails, the customer never notices. */
-function recordOrder(channel, items, totals, paymentId, buyer) {
-  const who = buyer || S.read(S.K.buyer, {}) || {};
+   A copy of every WhatsApp order goes to Supabase so the panel
+   has something to show. It is what the customer asked for, not
+   proof of payment. If it fails, the customer never notices.
+   Paid orders are recorded by the `pay` function instead.      */
+function recordOrder(items, totals, buyer) {
   window.CATALOGUE.logOrder({
-    channel, payment_id: paymentId || null,
+    channel: 'whatsapp',
     items: items.map(it => {
       const p = S.byId(it.id), l = S.lineTotal(it);
       return { id: it.id, name: p.name, qty: it.qty, variant: S.variantText(p, it.v),
@@ -1032,9 +1100,7 @@ function recordOrder(channel, items, totals, paymentId, buyer) {
     }),
     totals: { sub: totals.sub, saved: totals.saved, ship: totals.ship, grand: totals.grand, count: totals.count,
               code: totals.code || '', off: totals.off || 0 },
-    customer: { name: who.name || '', phone: who.phone || '', email: who.email || '',
-                address: addrLine(who) || who.addr || '', landmark: who.mark || '', city: who.city || '',
-                pin: who.pin || '', state: who.state || '', mode: who.mode || '', notes: who.notes || '' },
+    customer: customerOf(buyer),
   });
 }
 
@@ -1084,6 +1150,7 @@ async function boot() {
   if (view && !view.innerHTML.trim()) view.innerHTML = V.booting();
 
   await window.SETTINGS.load();
+  const signInError = await window.ACCOUNT.finish();   /* before the router reads the address */
   await window.CATALOGUE.load();       /* database first, files as the net */
   window.OCC_NOW = window.SETTINGS.current();
   window.CATALOGUE.arrange(window.OCC_NOW);
@@ -1096,7 +1163,9 @@ async function boot() {
   fillBrand();
   prefillBuyer();
   paintCart(); badge();
+  showAccount();
   render();
+  if (signInError) toast(signInError, I.info, 6000);
 
   window.REVIEWBAR?.start();
   window.PROMO.start();
@@ -1188,7 +1257,7 @@ async function boot() {
     const buy = t.closest('[data-buy]');
     if (buy) { const p = S.byId(buy.dataset.buy);
       if (window.CUSTOM.has(p)) { location.hash = '#/p/' + p.id; return; }
-      return pay([{ id: p.id, v: S.defaults(p), note: '', qty: 1 }], buy); }
+      return openWA([{ id: p.id, v: S.defaults(p), note: '', qty: 1 }], true); }
     const wab = t.closest('[data-wa]');
     if (wab) { const p = S.byId(wab.dataset.wa);
       if (window.CUSTOM.has(p)) { location.hash = '#/p/' + p.id; return; }
@@ -1215,7 +1284,7 @@ async function boot() {
       paintCart(false);
       window.FLY.toCart($('#pdpStage'), () => { badge(true); toast(`${name} added`); });
       return; }
-    if (t.closest('#pdpBuy') && pdp) { if (pdpNeedsNote()) return; return pay([pdpItem()], $('#pdpBuy')); }
+    if (t.closest('#pdpBuy') && pdp) { if (pdpNeedsNote()) return; return openWA([pdpItem()], true); }
     if (t.closest('#pdpWa') && pdp)  { if (pdpNeedsNote()) return; return openWA([pdpItem()]); }
     if (t.closest('#pdpAsk') && pdp) {
       return openWhatsApp(`*Price enquiry*\n\n${pdp.p.name}\n${S.variantText(pdp.p, pdp.v)}\nQuantity: ${pdp.qty}\n${location.href}\n\nSent from ${CFG.brand.name.toLowerCase()} website`);
@@ -1240,9 +1309,14 @@ async function boot() {
     const bk = t.closest('[data-back]'); if (bk) { S.fromLater(+bk.dataset.back); paintCart(); return; }
     const rl = t.closest('[data-rmlater]'); if (rl) { S.later.splice(+rl.dataset.rmlater, 1); S.write(S.K.later, S.later); paintCart(); return; }
 
-    if (t.closest('#payCart')) return pay(S.cart, $('#payCart'));
+    if (t.closest('#payCart')) { closePanels(); return setTimeout(() => openWA(S.cart, true), 250); }
     if (t.closest('#waCart')) { closePanels(); return setTimeout(() => openWA(S.cart), 250); }
     if (t.closest('#waSend')) return sendOrder();
+    if (t.closest('#paySend')) return payNow();
+    if (t.closest('[data-signin]')) return signIn();
+    if (t.closest('#acSignOut')) { window.ACCOUNT.signOut(); render(); toast('Signed out'); return; }
+    if (t.closest('#acRetry')) return paintOrders();
+    const ao = t.closest('[data-askorder]'); if (ao) return openWhatsApp(`Hi ${CFG.brand.name}! I have a question about my order ${ao.dataset.askorder}.`);
     if (t.closest('#f_locate')) return locateMe();
     if (t.closest('#dropCode')) { window.PROMO.clear(); codeNote = ''; paintCart(); toast('Code removed'); return; }
 
@@ -1286,7 +1360,7 @@ async function boot() {
 
   document.addEventListener('submit', e => {
     e.preventDefault();
-    if (e.target.id === 'waForm') sendOrder();
+    if (e.target.id === 'waForm') paying ? payNow() : sendOrder();
     if (e.target.id === 'customForm') sendCustom();
     if (e.target.id === 'searchForm') goSearch($('#q').value);
     if (e.target.id === 'codeForm') applyCode();

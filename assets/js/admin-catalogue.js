@@ -1026,15 +1026,15 @@ async function paintOrders() {
 
   box.innerHTML = `
     <div class="ad-head"><div><h2>Orders</h2>
-      <p>${list.length} recorded. Written by the shop when a payment succeeds or a WhatsApp order is sent —
-         a record of what was asked for, not proof of payment.</p></div></div>
+      <p>${list.length} recorded. <b>Paid</b> means Razorpay confirmed the money. Anything else is
+         what a customer asked for on WhatsApp, not proof of payment.</p></div></div>
     ${!list.length ? `<div class="ad-card"><p class="ad-empty">Nothing yet. The next order placed on the
       shop will appear here.</p></div>` : `<div class="ad-occ">${list.map(o => `
       <div class="ad-o on" data-oid="${o.id}">
         <div class="ad-o__bar">
           <span class="ad-o__name">${esc(o.customer?.name || 'No name')}
             <span class="ad-o__when"> · ${esc(o.ref || '')}</span></span>
-          <span class="ad-pill ${o.channel === 'razorpay' ? 'ad-pill--live' : 'ad-pill--clay'}">${esc(o.channel)}</span>
+          <span class="ad-pill ${o.channel === 'razorpay' ? 'ad-pill--live' : 'ad-pill--clay'}">${o.paid_at ? 'paid' : esc(o.channel)}</span>
           <span class="ad-o__when">${esc(o.totals?.count || 0)} items · ${money(o.totals?.grand)}</span>
           <span class="ad-o__when">${when(o.created_at)}</span>
           <select data-ostatus="${o.id}" class="ad-o__more" style="padding:6px 10px">
@@ -1054,6 +1054,14 @@ async function paintOrders() {
             ${o.customer?.notes ? `<div><b>Notes</b><span>${esc(o.customer.notes)}</span></div>` : ''}
             ${o.payment_id ? `<div><b>Payment id</b><span><code>${esc(o.payment_id)}</code></span></div>` : ''}
           </div>
+          ${'courier' in o ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-4);margin-top:var(--space-4)">
+            <label class="ad-field"><span>Courier</span><input type="text" data-ship="courier" value="${esc(o.courier || '')}"></label>
+            <label class="ad-field"><span>Tracking number</span><input type="text" data-ship="tracking_no" value="${esc(o.tracking_no || '')}"></label>
+            <label class="ad-field"><span>Tracking link</span><input type="url" data-ship="tracking_url" placeholder="https://" value="${esc(o.tracking_url || '')}"></label>
+          </div>
+          <button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="oship">Save tracking</button>
+          <span class="ad-hint">${o.user_id ? 'The customer sees this, and the status, under Your orders.'
+            : 'Placed without an account, so send the tracking on WhatsApp.'}</span>` : ''}
         </div>
       </div>`).join('')}</div>`}`;
 }
@@ -1804,6 +1812,13 @@ function wire(t) {
   if (act === 'save') return saveProduct();
   if (act === 'delete') return deleteProduct(editing.id);
 
+  if (act === 'oship') {
+    const box = t.closest('[data-oid]'), row = {};
+    box.querySelectorAll('[data-ship]').forEach(i => { row[i.dataset.ship] = i.value.trim() || null; });
+    if (row.tracking_url && !/^https:\/\//i.test(row.tracking_url)) { toast('The tracking link has to start with https://'); return true; }
+    CLOUD.update('orders', 'id=eq.' + box.dataset.oid, row).then(() => toast('Tracking saved')).catch(e => toast(e.message));
+    return true;
+  }
   if (act === 'oexpand' || act === 'qexpand') { t.closest('.ad-o').classList.toggle('open'); return true; }
 
   if (act === 'addreview') {

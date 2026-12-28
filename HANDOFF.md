@@ -35,7 +35,7 @@ bump.sh             stamps ?v=<timestamp> on local asset URLs; run before every 
 assets/css/         base · components · shop · rig · character · themes · admin
 assets/js/          see the table below
 assets/data/        site.json — the file fallback if Supabase is unreachable
-supabase/           eight SQL files, all of them run already
+supabase/           ten SQL files, and functions/pay, the one piece of server code
 ```
 
 **~17,400 lines** across 62 tracked files, no dependencies, no build.
@@ -49,6 +49,7 @@ supabase/           eight SQL files, all of them run already
 | `products.js` | 777 | The seed catalogue, variant options, ~29 drawn SVGs |
 | `cloud.js` | 272 | Supabase REST client — auth, settings, tables, uploads |
 | `settings.js` | 111 | Merges Supabase → site.json → defaults, in that order |
+| `account.js` | 129 | Customers signing in with Google, and reading their own orders |
 | `catalogue.js` | 153 | Loads products/reviews/sales; customer file upload; line-up |
 | `marked.js` | — | Generated list of older uploads that have a watermarked copy in `assets/img/marked` |
 | `stamp.js` | — | Panel only: puts the watermark on product photos as they are uploaded |
@@ -111,6 +112,11 @@ the extra *a*; it is not the shop's address.
 | `product_sales` (view) | anyone — id and count only | — |
 | `filament_left` (view) | signed in only | — |
 
+After `schema-10-accounts.sql`, read "signed in" above as "the owner": its
+restrictive policies sit on top of the older ones and check `is_owner()`. A
+customer may read their own orders and nothing else. `checkouts` (opened but
+unpaid Razorpay orders) and `owners` cannot be read from a browser at all.
+
 The asymmetry on `orders` is the important one: a customer must be able to
 place an order without an account, and nobody must be able to read anyone's
 address. Same for `requests` and for unpublished `reviews`.
@@ -139,6 +145,9 @@ fixed list of types. Worth watching if it is ever abused.
 8. `schema-8-tidy.sql` — lets the owner delete an order or a request
 9. `schema-9-offers.sql` — discount codes, and `claim_offer`, which counts each use.
    **Not yet run.** Codes work without it, but uses are not counted, so a maximum has no effect
+
+10. `schema-10-accounts.sql` — the owner list, customer accounts, tracking, and safe payments.
+   Run on 28 December 2026, with joyshine.3d@gmail.com as the only owner
 
 They are all safe to re-run. The panel checks which are in place: **Publish →
 Database setup → Check which are in place.**
@@ -285,8 +294,8 @@ Nothing here can be invented. Each one blocks something real.
 1. **The real catalogue.** One product exists. Everything else on the shop is
    placeholder art with invented prices. Fastest route: Publish → Download
    products.xlsx → fill it in → upload it back.
-2. **The Razorpay Key ID.** Still `rzp_test_REPLACE_ME`, so "Buy now" cannot
-   take a payment. WhatsApp orders work.
+2. **Razorpay and Google set-up.** The code for both is finished and switched
+   off. The steps are in `README.md` §4 and §4b.
 3. **Nine lunar festival dates** — Holi, Ugadi, Eid, Raksha Bandhan, Ganesh
    Chaturthi, Navratri, Dussehra, Dhanteras, Diwali. All switched on, all
    dateless, all therefore dormant.
@@ -298,12 +307,12 @@ Nothing here can be invented. Each one blocks something real.
 
 ## 8. Known and deliberate
 
-- **Payments are not verified server-side.** The browser sets the amount and
-  writes the "paid" mark. Someone could pay ₹1 for a ₹5,000 order, or invent a
-  payment id entirely. The fix is a Supabase Edge Function that creates the
-  Razorpay order server-side and checks the signature. Until then: **check the
-  Razorpay dashboard before dispatch.** The owner has been told this plainly
-  and chose to leave it for now.
+- **Prices are worked out twice**, in `store.js` for the page and in
+  `functions/pay` for the charge. Change one and change the other. If they
+  differ the checkout refuses, so a slip costs a sale, never an overcharge.
+- **An order belongs to an account only if the customer was signed in** when
+  placing it. Earlier orders are not matched by email or phone on purpose:
+  that would show an address to whoever typed the right number.
 - **The panel's work lives in one browser.** `localStorage` holds the draft, so
   publish from the machine you edited on. Opening the panel elsewhere starts
   from what is published.
@@ -317,8 +326,7 @@ Nothing here can be invented. Each one blocks something real.
 
 Blog posts (the table exists), section-by-section image and copy editing, a
 design-system editor, uploading a whole theme as a file (rejected on purpose —
-CSS tokens only, never someone else's JavaScript), Razorpay server
-verification, policy pages published (needs §7.4 and §7.5).
+CSS tokens only, never someone else's JavaScript), policy pages published (needs §7.4 and §7.5).
 
 ---
 

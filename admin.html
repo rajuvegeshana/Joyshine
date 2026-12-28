@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/admin.css?v=202612250834">
+<link rel="stylesheet" href="assets/css/admin.css?v=202612280917">
 </head>
 <body>
 
@@ -298,7 +298,7 @@
           <div class="ad-card">
             <h3>Money</h3>
             <label class="ad-field"><span>Razorpay Key ID</span><input type="text" id="rzpKey" placeholder="rzp_live_…">
-              <i class="ad-hint">Dashboard → Account &amp; Settings → API Keys. Until this is set, Buy now shows a reminder instead of opening checkout.</i></label>
+              <i class="ad-hint">Dashboard → Account &amp; Settings → API Keys. Add this last, after the payment steps in README section 4. Until then the shop offers WhatsApp only.</i></label>
             <label class="ad-field"><span>Shipping (flat, ₹)</span><input type="number" id="shipFlat" min="0"></label>
             <label class="ad-field" style="margin-bottom:0"><span>Free shipping above (₹)</span><input type="number" id="shipFree" min="0"></label>
           </div>
@@ -491,6 +491,7 @@
             <li><code>schema-3-media-reviews.sql</code> — product photographs, offers, visit counts</li>
             <li><code>schema-4-uploads.sql</code> — customers can attach a file to a custom print enquiry</li>
             <li><code>schema-5-reviews-sales.sql</code> — pinned reviews, and the real "how many sold"</li>
+            <li><code>schema-10-accounts.sql</code> — customer accounts, order tracking and card payments</li>
           </ul>
           <button class="ad-btn ad-btn--ghost" id="btnSql">Check which are in place</button>
           <div id="sqlOut" class="ad-check"></div>
@@ -537,19 +538,19 @@
 
 <div class="ad-toasts" id="toasts" aria-live="polite"></div>
 
-<script src="assets/js/config.js?v=202612250834"></script>
-<script src="assets/js/occasions.js?v=202612250834"></script>
-<script src="assets/js/legal.js?v=202612250834"></script>
-<script src="assets/js/customise.js?v=202612250834"></script>
-<script src="assets/js/cloud.js?v=202612250834"></script>
-<script src="assets/js/products.js?v=202612250834"></script>
+<script src="assets/js/config.js?v=202612280917"></script>
+<script src="assets/js/occasions.js?v=202612280917"></script>
+<script src="assets/js/legal.js?v=202612280917"></script>
+<script src="assets/js/customise.js?v=202612280917"></script>
+<script src="assets/js/cloud.js?v=202612280917"></script>
+<script src="assets/js/products.js?v=202612280917"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="assets/js/icons.js?v=202612250834"></script>
-<script src="assets/js/skin.js?v=202612250834"></script>
-<script src="assets/js/admin-content.js?v=202612250834"></script>
-<script src="assets/js/admin-shop.js?v=202612250834"></script>
-<script src="assets/js/stamp.js?v=202612250834"></script>
-<script src="assets/js/admin-catalogue.js?v=202612250834"></script>
-<script src="assets/js/admin.js?v=202612250834"></script>
+<script src="assets/js/icons.js?v=202612280917"></script>
+<script src="assets/js/skin.js?v=202612280917"></script>
+<script src="assets/js/admin-content.js?v=202612280917"></script>
+<script src="assets/js/admin-shop.js?v=202612280917"></script>
+<script src="assets/js/stamp.js?v=202612280917"></script>
+<script src="assets/js/admin-catalogue.js?v=202612280917"></script>
+<script src="assets/js/admin.js?v=202612280917"></script>
 </body>
 </html>

@@ -169,12 +169,13 @@ function arrange(occ) {
    whole insert is refused — silently, because of the above.    */
 const ref = p => p + '-' + Date.now().toString(36).toUpperCase().slice(-6);
 
-async function post(table, row) {
+async function post(table, row, token) {
   if (!ready()) return null;
   try {
     const r = await fetch(`${base()}/rest/v1/${table}`, {
       method: 'POST',
-      headers: { ...head(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      headers: { ...head(), ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify(row),
     });
     return r.ok ? row : null;
@@ -185,7 +186,14 @@ async function post(table, row) {
    refuses anything else — and waits for the owner in the panel */
 const logReview = r => post('reviews', { ...r, published: false, verified: false });
 
-const logOrder = o => post('orders', { ref: ref('JS'), ...o });
+/* Signed in, the order goes on the customer's account. If that is
+   refused it is still recorded, just without one: an order the owner
+   never sees is worse than one the customer cannot track. */
+async function logOrder(o) {
+  const row = { ref: ref('JS'), ...o };
+  const token = await window.ACCOUNT?.token();
+  return (token && await post('orders', { ...row, user_id: window.ACCOUNT.user().id }, token)) || post('orders', row);
+}
 const logRequest = q => post('requests', { ref: ref('CP'), ...q });
 
 return { load, arrange, uploadFile, logOrder, logRequest, logReview, get source() { return from; } };

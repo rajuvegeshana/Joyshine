@@ -67,7 +67,7 @@ const privacy = () => page('Privacy Policy',
       `Your basket, your wishlist, the products you recently viewed, the theme you picked and the delivery address you last typed are kept in your browser's local storage. They never reach us. Clearing your browser data removes them.`],
 
     ['Who else sees your data',
-      `<strong>Supabase</strong> hosts our database and stores orders, requests and reviews. <strong>GitHub Pages</strong> serves the website itself. <strong>Razorpay</strong> handles card and UPI payments — we never see or store your card details. <strong>Google Analytics</strong>, only if you agreed. <strong>WhatsApp</strong>, if you order that way. Our courier partner receives your name, address and phone so they can deliver.`,
+      `<strong>Supabase</strong> hosts our database and stores orders, requests and reviews. <strong>GitHub Pages</strong> serves the website itself. <strong>Razorpay</strong> handles card and UPI payments — we never see or store your card details. ${window.JOYSHINE.accounts?.google ? 'If you create an account, <strong>Google</strong> confirms who you are and gives us your name and email address; we keep them with your orders until you ask us to delete the account. ' : ''}<strong>Google Analytics</strong>, only if you agreed. <strong>WhatsApp</strong>, if you order that way. Our courier partner receives your name, address and phone so they can deliver.`,
       `We do not sell your data, and we do not share it with anyone for advertising.`],
 
     ['How long we keep it',

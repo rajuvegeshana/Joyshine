@@ -360,7 +360,7 @@
 @media (max-width: 899px) {
   body { padding-bottom: 68px; }
   .tools { gap: .35rem; }
-  .tools > a.iconbtn { display: none; }   /* wishlist lives in the tab bar */
+  .tools > a.iconbtn:not(.iconbtn--acct) { display: none; }   /* wishlist lives in the tab bar */
   .iconbtn { width: 34px; height: 34px; }
   .tabbar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
@@ -599,3 +599,36 @@ body.no-foot .foot { display: none; }
 /* ---------- PDP processing time -------------------------- */
 #pdpProcTime { font-size: .78rem; color: var(--ink-quiet); margin: .3rem 0 .8rem; }
 #pdpProcTime:empty { display: none; }
+
+/* ===== a customer's orders ================================ */
+.orders { display: grid; gap: 1.2rem; max-width: 780px; }
+.order {
+  display: grid; gap: 1rem; padding: clamp(1rem, .7rem + 1.4vw, 1.6rem);
+  background: var(--surface); border: var(--border-w) solid var(--line); border-radius: var(--r-l);
+}
+.order header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.order header div { display: grid; gap: .15rem; }
+.order header b { color: var(--ink-strong); }
+.order header .quiet { font-size: .82rem; }
+.order__pay { font-size: .78rem; color: var(--ink-quiet); }
+.order__pay.on { color: var(--wa-ink); font-weight: 700; }
+.order__off { color: var(--ink-soft); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+.steps li {
+  display: grid; gap: .1rem; align-content: start; padding: .65rem .3rem 0 0;
+  border-top: 3px solid var(--line-strong); font-size: .82rem; color: var(--ink-quiet);
+}
+.steps li.on { border-color: var(--brand); color: var(--ink); }
+.steps li[aria-current] span { font-weight: 700; color: var(--ink-strong); }
+.steps small { font-size: .7rem; color: var(--ink-quiet); }
+.order__ship { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: .9rem; }
+.order ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; font-size: .9rem; }
+.order ul li { display: flex; justify-content: space-between; gap: 1rem; }
+.order ul small { display: block; color: var(--ink-quiet); }
+.order__tot { padding-top: .55rem; border-top: var(--border-w) solid var(--line); color: var(--ink-strong); }
+.order .linky { justify-self: start; }
+@media (max-width: 520px) {
+  /* five labels do not fit side by side on a phone */
+  .steps { grid-template-columns: 1fr; gap: .25rem; }
+  .steps li { grid-template-columns: 1fr auto; padding: .4rem 0 .4rem .8rem; border-top: 0; border-left: 3px solid var(--line-strong); }
+}

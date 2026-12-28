@@ -167,43 +167,40 @@ become "Get a quote", pointing at the Custom Print page.
 
 ## 4. Razorpay
 
-Put your Key ID in `config.js` (Dashboard → Account & Settings → API Keys).
-Until you do, **Buy now** shows a reminder toast instead of opening checkout —
-so you can publish the site before payments are ready.
+The browser never decides what is charged. A small server function, `pay`
+(`supabase/functions/pay/index.ts`), prices the order from the catalogue, opens
+the Razorpay order, and records it as paid only after checking Razorpay's
+signature. Do these in order; the shop offers WhatsApp only until the last one.
 
-With just the key, checkout works in *amount-only* mode: UPI, cards, netbanking
-and wallets all work, and the customer sees a confirmation screen with the
-payment id.
+1. Run `supabase/schema-10-accounts.sql` in the Supabase SQL editor.
+2. Supabase → Edge Functions → deploy a function called `pay` with the contents
+   of `supabase/functions/pay/index.ts`. Turn **Verify JWT** off for it.
+3. Razorpay → Account & Settings → API Keys. In Supabase → Edge Functions →
+   Secrets, add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. **The secret goes
+   there and nowhere else**: never in a file, the panel or a chat.
+4. Razorpay → Webhooks → add
+   `https://fofjkevcrzxlaqbetqhq.supabase.co/functions/v1/pay`, event
+   `payment.captured`, with a long made-up secret. Save the same secret in
+   Supabase as `RAZORPAY_WEBHOOK_SECRET`. This catches a customer who pays and
+   closes the page early.
+5. Panel → Shop & contact → Razorpay Key ID, then Publish. Pay buttons appear.
 
-### The caveat you should know about
+Start with **test** keys and Razorpay's test card, check the order arrives in
+the panel marked *paid*, then swap all three secrets and the Key ID for live ones.
 
-A purely static site cannot verify a payment. The amount is in JavaScript where
-anyone can edit it, and there is no server to check Razorpay's signature. For
-real money, pick one:
+## 4b. Customer accounts
 
-**A — add one serverless route (recommended).** Set `razorpay.orderEndpoint`
-to a URL that creates a Razorpay Order; the site uses it automatically and falls
-back to amount-only if it is unreachable. Free on Vercel, Netlify or Cloudflare
-Workers — the site itself can stay on GitHub Pages.
+Customers sign in with Google and see their orders at `#/account`.
 
-```js
-// POST /api/order
-import Razorpay from 'razorpay';
-const rzp = new Razorpay({ key_id: process.env.RZP_KEY, key_secret: process.env.RZP_SECRET });
-
-export default async function handler(req, res) {
-  const { items } = req.body;
-  const amount = priceFromYourOwnList(items);       // never trust the browser
-  const order = await rzp.orders.create({ amount, currency: 'INR', receipt: 'js_' + Date.now() });
-  res.json({ id: order.id, amount: order.amount, currency: order.currency });
-}
-```
-
-Add a second route for the `payment.captured` webhook to record the order.
-
-**B — stay fully static.** Use Razorpay **Payment Pages** or a **Payment
-Button** per product from the dashboard, and point Buy now at it. You lose the
-cart; you keep zero infrastructure.
+1. Run `supabase/schema-10-accounts.sql` **first**. Before it, any signed-in
+   person counts as the owner. The list it prints at the end must hold only
+   your own sign-in.
+2. Google Cloud → create an OAuth client (Web application). Authorised redirect
+   URI: `https://fofjkevcrzxlaqbetqhq.supabase.co/auth/v1/callback`.
+3. Supabase → Authentication → Providers → Google: paste the Client ID and
+   secret. Under URL Configuration add `https://joyshine.in/` to Redirect URLs.
+4. Supabase → Authentication → allow new users to sign up.
+5. Set `accounts.google` to `true` in `config.js`, run `./bump.sh`, commit, push.
 
 ---
 

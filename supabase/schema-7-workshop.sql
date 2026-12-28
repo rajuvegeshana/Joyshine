@@ -71,7 +71,9 @@ create index if not exists expenses_when_idx on public.expenses (spent_on desc);
 -- ---------- how much of each spool is left ------------------
 -- Counted from the bills that named it. A view, so it cannot
 -- drift from the truth.
-create or replace view public.filament_left as
+-- security_invoker: without it the view skips the access rules, and a
+-- signed-in customer could read it.
+create or replace view public.filament_left with (security_invoker = true) as
 select f.id,
        f.weight_g,
        coalesce(sum(b.grams) filter (where b.status <> 'cancelled'), 0)::numeric as used_g,
