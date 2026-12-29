@@ -693,53 +693,62 @@ function reviewBlock(p) {
 }
 
 /* ---------- CUSTOM PRINT --------------------------------- */
+/* Three small choices in one row, so the thing you came to do is on
+   the first screen of a phone. Photos and 3D files share one choice:
+   the form can tell them apart, so the customer should not have to. */
 function custom(q) {
   const c = CFG.custom;
-  const paths = [
-    ['image', I.file, 'Upload your design', 'A photo, sketch or logo. We model it, then print it.'],
-    ['stl',   I.up,   'Upload a 3D file',   'STL, 3MF or OBJ. We check it slices cleanly and quote.'],
-    ['link',  I.link, 'Share a MakerWorld link', 'Paste the model URL. We print it in your colours.'],
-    ['idea',  I.chat, 'Describe your idea', 'No file needed. Tell us what you picture.'],
-  ];
-  return `<section class="band band--tight wrap">
+  const picks = [['file', I.up, 'Upload a file'], ['link', I.link, 'Paste a link'], ['idea', I.chat, 'Describe it']];
+  /* these lists sit folded away, so they must start on "not sure":
+     nobody should send us a size or colour they never saw */
+  const opts = list => {
+    const unsure = list.findIndex(s => /not sure|choose/i.test(s));
+    return (unsure < 0 ? '<option value="">Not sure yet</option>' : '')
+      + list.map((s, i) => `<option${i === unsure ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  };
+  return `<section class="band band--tight wrap custom">
     <div class="headrow"><div>
       <p class="eyebrow r">Custom print</p>
       <h2 class="r" style="--d:60ms">Bring us something that doesn't exist yet.</h2>
-      <p class="lede r" style="--d:120ms">Name plaques, cake toppers, a replacement knob, a unicorn wearing your dog's face. Send what you have — we come back with a price in two to three days.</p>
+      <p class="lede r" style="--d:120ms">Send a file, a link or an idea. We come back with a price in two to three days.</p>
     </div></div>
 
-    <div class="paths" role="group" aria-label="How would you like to start">
-      ${paths.map(([k, ic, t, d], i) => `<button class="path r${i === 0 ? ' on' : ''}" style="--d:${i * 60}ms" data-path="${k}">
-        <span class="path__i">${ic}</span><b>${t}</b><span class="path__d">${d}</span></button>`).join('')}
-    </div>
-
     <form class="cform r" id="customForm" novalidate>
-      <div class="note">${I.info}<span>Attach your file here and it uploads when you press send, so WhatsApp opens with the link already in the message. Too big, or already on a drive? Paste the link instead. Accepted: ${esc(c.fileTypes)}, up to ${c.maxSizeMB} MB.</span></div>
+      <div class="picks" role="group" aria-label="How would you like to start">
+        ${picks.map(([k, ic, t]) => `<button class="pick" type="button" data-path="${k}" aria-pressed="false">${ic}<span>${t}</span></button>`).join('')}
+      </div>
 
-      <div id="pathFields"></div>
+      <div id="pathFields" class="stack"></div>
 
       <div class="row2">
         <label class="field"><span>Name <i>*</i></span><input id="c_name" type="text" autocomplete="name" placeholder="Aarohi Menon"><u></u></label>
         <label class="field"><span>Mobile <i>*</i></span><input id="c_phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="98765 43210"><u></u></label>
       </div>
-      <label class="field"><span>Email</span><input id="c_email" type="email" autocomplete="email" placeholder="you@example.com"><u></u></label>
 
-      <div class="row3">
-        <label class="field"><span>Quantity</span><input id="c_qty" type="number" min="${c.minQty}" value="1"><u></u></label>
-        <label class="field"><span>Size</span><select id="c_size">${c.sizes.map(s => `<option>${esc(s)}</option>`).join('')}</select></label>
-        <label class="field"><span>Material</span><select id="c_mat">${c.materials.map(s => `<option>${esc(s)}</option>`).join('')}</select></label>
-      </div>
-      <div class="row2">
-        <label class="field"><span>Colour</span><select id="c_col">${c.colours.map(s => `<option>${esc(s)}</option>`).join('')}</select></label>
-        <label class="field"><span>Needed by</span><input id="c_by" type="date"><u></u></label>
-      </div>
-
-      <label class="field"><span>Notes</span><textarea id="c_notes" placeholder="Anything that helps: where it goes, how it is used, a size you have measured."></textarea><u></u></label>
-
-      <div class="field"><span>Message preview</span><div class="preview" id="cPreview" aria-live="polite"></div></div>
+      <details class="fold">
+        <summary>Size, colour and more <small>Optional</small></summary>
+        <div class="stack">
+          <div class="row3">
+            <label class="field"><span>Size</span><select id="c_size">${opts(c.sizes)}</select></label>
+            <label class="field"><span>Colour</span><select id="c_col">${opts(c.colours)}</select></label>
+            <label class="field"><span>Material</span><select id="c_mat">${opts(c.materials)}</select></label>
+          </div>
+          <div class="row2 row2--keep">
+            <label class="field"><span>Quantity</span><input id="c_qty" type="number" min="${c.minQty}" value="1"><u></u></label>
+            <label class="field"><span>Needed by</span><input id="c_by" type="date"><u></u></label>
+          </div>
+          <label class="field"><span>Email</span><input id="c_email" type="email" autocomplete="email" placeholder="you@example.com"><u></u></label>
+          <label class="field"><span>Notes</span><textarea id="c_notes" placeholder="Anything that helps: where it goes, how it is used, a size you have measured."></textarea><u></u></label>
+        </div>
+      </details>
 
       <button class="btn btn--wa btn--block" id="cSend" type="button">${ico('wa')}Send on WhatsApp</button>
-      <p class="quiet" style="font-size:.78rem;text-align:center">We reply with a price and a print slot. ${esc(c.turnaround)}.</p>
+      <p class="quiet cform__say">WhatsApp opens with your message ready. ${esc(c.turnaround)}.</p>
+
+      <details class="fold fold--plain">
+        <summary>See the message first</summary>
+        <div class="preview" id="cPreview" aria-live="polite"></div>
+      </details>
     </form>
   </section>`;
 }

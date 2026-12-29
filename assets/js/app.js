@@ -950,28 +950,36 @@ function prefillBuyer() {
 }
 
 /* ===== CUSTOM PRINT FORM ================================== */
-const FILE_FIELD = accept => `
-  <label class="field"><span>Your file</span>
-    <input id="c_file" type="file" accept="${accept}">
-    <small class="quiet">Up to ${window.JOYSHINE.custom.maxSizeMB} MB. It uploads when you send, and WhatsApp gets the link.</small><u></u></label>
-  <div class="upbar" id="c_upbar" hidden><i></i></div>
-  <label class="field"><span>Or paste a link <small class="quiet">Google Drive, Dropbox, WeTransfer, MakerWorld…</small></span>
-    <input id="c_drive" type="url" placeholder="https://drive.google.com/…"><u></u></label>`;
+const MESH = ['stl', '3mf', 'obj', 'step', 'stp', 'zip'];
+const extOf = f => f.name.split('.').pop().toLowerCase();
 
+/* The real file input lies invisibly over the whole box. That keeps
+   tapping, the keyboard and dropping a file all native. */
 const PATH_FIELDS = {
-  image: `<label class="field"><span>What are we making</span><input id="c_what" type="text" placeholder="e.g. a plaque with our surname on it"><u></u></label>
-          ${FILE_FIELD('.jpg,.jpeg,.png,.pdf,.stl,.3mf,.obj')}`,
-  stl:   `<label class="field"><span>Model name</span><input id="c_what" type="text" placeholder="e.g. articulated dragon v3"><u></u></label>
-          ${FILE_FIELD('.stl,.3mf,.obj,.step,.stp,.zip')}`,
-  link:  `<label class="field"><span>MakerWorld link <i>*</i></span><input id="c_link" type="url" placeholder="https://makerworld.com/en/models/..."><u></u></label>
-          <p class="quiet" style="font-size:.8rem;margin-top:-.4rem">We only print models whose licence allows it. If it doesn't, we'll tell you.</p>`,
-  idea:  `<label class="field"><span>Describe your idea <i>*</i></span><textarea id="c_idea" placeholder="I want a small tractor model with my son's name on it, about 15 cm long, in red."></textarea><u></u></label>`,
+  file: `<div class="drop" id="c_drop">
+      <input id="c_file" type="file" aria-label="Choose a file" aria-describedby="c_filehint" accept=".jpg,.jpeg,.png,.pdf,${MESH.map(x => '.' + x).join(',')}">
+      <span class="drop__i">${I.up}</span>
+      <b id="c_filename">Tap to choose a file</b>
+      <small id="c_filehint" aria-live="polite"></small>
+    </div>
+    <div class="upbar" id="c_upbar" hidden><i></i></div>
+    <label class="field"><span>What is it</span><input id="c_what" type="text" placeholder="e.g. a plaque with our surname on it"><u></u></label>`,
+  link: `<label class="field"><span>Link to your design <i>*</i></span><input id="c_link" type="url" inputmode="url" placeholder="https://makerworld.com/en/models/…"><u></u></label>
+    <p class="quiet cform__say cform__say--left">MakerWorld, Printables, Google Drive or anywhere else we can open. We only print models whose licence allows it. If it doesn't, we'll tell you.</p>`,
+  idea: `<label class="field"><span>Describe your idea <i>*</i></span><textarea id="c_idea" placeholder="I want a small tractor model with my son's name on it, about 15 cm long, in red."></textarea><u></u></label>`,
 };
-let cpath = 'image';
+let cpath = 'file';
+/* older links say path=image or path=stl; both are the file box now */
+const pathOf = p => (p === 'link' || p === 'idea' ? p : 'file');
+/* the owner's list still tells a picture from a 3D file */
+const customKind = () => {
+  if (cpath !== 'file') return cpath;
+  const f = $('#c_file')?.files?.[0];
+  return f && MESH.includes(extOf(f)) ? 'stl' : 'image';
+};
 
 function setupCustom(q) {
-  cpath = q.path || 'image';
-  $$('.path[data-path]').forEach(b => b.classList.toggle('on', b.dataset.path === cpath));
+  cpath = pathOf(q.path);
   paintPathFields(q);
   const b = S.read(S.K.buyer, null);
   if (b) { if (b.name) $('#c_name').value = b.name; if (b.phone) $('#c_phone').value = b.phone; if (b.email) $('#c_email').value = b.email; }
@@ -979,14 +987,34 @@ function setupCustom(q) {
   buildCustomPreview();
 }
 function paintPathFields(q = {}) {
-  $('#pathFields').innerHTML = PATH_FIELDS[cpath] || '';
+  $$('.pick[data-path]').forEach(b => {
+    b.classList.toggle('on', b.dataset.path === cpath);
+    b.setAttribute('aria-pressed', b.dataset.path === cpath);
+  });
+  $('#pathFields').innerHTML = PATH_FIELDS[cpath];
+  if (cpath === 'file') paintFile();
   if (q.q) { const el = $('#c_what') || $('#c_idea'); if (el) el.value = q.q; }
   buildCustomPreview();
+}
+/* Say what was chosen, and refuse a file that is too big now rather
+   than after the whole form has been filled in. */
+function paintFile() {
+  const input = $('#c_file'), box = $('#c_drop'), max = CFG.custom.maxSizeMB || 25;
+  let f = input.files[0];
+  const tooBig = f && f.size > max * 1024 * 1024;
+  if (tooBig) { input.value = ''; f = null; }
+  box.classList.toggle('has', !!f);
+  box.classList.toggle('bad', !!tooBig);
+  $('#c_upbar').hidden = true;
+  $('#c_filename').textContent = f ? f.name : 'Tap to choose a file';
+  $('#c_filehint').textContent = tooBig ? `That file is over ${max} MB. Use "Paste a link" instead.`
+    : f ? `${f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : (f.size / 1048576).toFixed(1) + ' MB'}. Tap to change.`
+    : `Photo, sketch, PDF or 3D file (STL, 3MF, OBJ), up to ${max} MB`;
 }
 function customMessage() {
   const g = id => $('#' + id)?.value.trim() || '';
   const L = [`*${CFG.whatsapp.customGreeting}*`, ''];
-  const kind = { image: 'Design upload', stl: '3D file', link: 'MakerWorld link', idea: 'An idea' }[cpath];
+  const kind = { image: 'Design upload', stl: '3D file', link: 'A link', idea: 'An idea' }[customKind()];
   L.push(`Type: ${kind}`);
   if (g('c_what')) L.push(`What: ${g('c_what')}`);
   if (g('c_link')) L.push(`Link: ${g('c_link')}`);
@@ -995,7 +1023,6 @@ function customMessage() {
   if (f) L.push(uploadedUrl
     ? `File: ${f.name} (${Math.round(f.size / 1024)} KB)\n${uploadedUrl}`
     : `File: ${f.name} (${Math.round(f.size / 1024)} KB) — attaching in this chat`);
-  if (g('c_drive')) L.push(`Shared link: ${g('c_drive')}`);
   L.push('', `Quantity: ${g('c_qty') || 1}`, `Size: ${g('c_size')}`, `Material: ${g('c_mat')}`, `Colour: ${g('c_col')}`);
   if (g('c_by')) L.push(`Needed by: ${g('c_by')}`);
   L.push('', `Name: ${g('c_name') || '-'}`, `Mobile: ${g('c_phone') || '-'}`);
@@ -1034,7 +1061,7 @@ async function sendCustom() {
     el.parentElement.querySelector('u').textContent = msg; el.focus(); toast(msg, I.info); };
   if (name.length < 2) return fail($('#c_name'), 'We need a name to reply to');
   if (!PHONE(phone))   return fail($('#c_phone'), 'A 10-digit Indian mobile number');
-  if (cpath === 'link' && !$('#c_link').value.trim()) return fail($('#c_link'), 'Paste the MakerWorld link');
+  if (cpath === 'link' && !$('#c_link').value.trim()) return fail($('#c_link'), 'Paste the link to your design');
   if (cpath === 'idea' && $('#c_idea').value.trim().length < 10) return fail($('#c_idea'), 'A sentence or two, so we can price it');
 
   const b = S.read(S.K.buyer, {}) || {};
@@ -1049,15 +1076,15 @@ async function sendCustom() {
   buildCustomPreview();
 
   window.CATALOGUE.logRequest({
-    kind: cpath,
-    detail: { what: g('c_what'), link: g('c_link'), idea: g('c_idea'), drive: g('c_drive'),
+    kind: customKind(),
+    detail: { what: g('c_what'), link: g('c_link'), idea: g('c_idea'),
               fileUrl: uploadedUrl,
               file: file ? `${file.name} (${Math.round(file.size / 1024)} KB)` : '',
               qty: g('c_qty'), size: g('c_size'), material: g('c_mat'),
               colour: g('c_col'), by: g('c_by'), notes: g('c_notes') },
     customer: { name, phone, email: g('c_email') },
   });
-  GA.event('generate_lead', { currency: CFG.currency, value: 0, method: cpath });
+  GA.event('generate_lead', { currency: CFG.currency, value: 0, method: customKind() });
   openWhatsApp(customMessage());
   confetti();
   $('#customForm').innerHTML = `<div class="done">${I.check}
@@ -1429,10 +1456,8 @@ async function boot() {
     }
 
     /* custom print paths */
-    const path = t.closest('.path[data-path]');
-    if (path) { cpath = path.dataset.path;
-      $$('.path[data-path]').forEach(b => b.classList.toggle('on', b === path));
-      paintPathFields(); return; }
+    const pick = t.closest('.pick[data-path]');
+    if (pick) { if (pick.dataset.path !== cpath) { cpath = pick.dataset.path; paintPathFields(); } return; }
     if (t.closest('#cSend')) return sendCustom();
     const rv = t.closest('[data-rev]'); if (rv) return sendReview(rv.dataset.rev);
 
@@ -1483,6 +1508,7 @@ async function boot() {
   });
 
   document.addEventListener('change', e => {
+    if (e.target.id === 'c_file') { paintFile(); buildCustomPreview(); return; }
     const f = e.target.closest('[data-f]');
     if (f) {
       const { path, q } = parse();

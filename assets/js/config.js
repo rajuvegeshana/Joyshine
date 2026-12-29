@@ -77,7 +77,7 @@ window.JOYSHINE = {
     minQty: 1,
     turnaround: '2-3 days to quote, 3-7 days to print',
     fileTypes: '.stl, .3mf, .obj, .jpg, .png, .pdf',
-    maxSizeMB: 50,
+    maxSizeMB: 25,        // storage refuses anything bigger (supabase/schema-4-uploads.sql)
   },
 
   /* ---- Occasions ---------------------------------------------
