@@ -495,7 +495,7 @@
     font-size: .64rem; letter-spacing: .04em; color: var(--ink-quiet);
     transition: color .2s;
   }
-  .tabbar svg { width: 1.25rem; height: 1.25rem; }
+  .tabbar svg { width: 1.5rem; height: 1.5rem; overflow: visible; }
   .tabbar a.on { color: var(--brand); }
   .tabbar a[hidden] { display: none; }
   .tab__pip { position: relative; display: grid; }
@@ -510,7 +510,7 @@
     background: linear-gradient(140deg, var(--brand), var(--accent)); color: var(--brand-ink);
     box-shadow: 0 0 0 4px var(--surface), 0 6px 16px color-mix(in srgb, var(--brand) 45%, transparent);
   }
-  .tabbar .tab__orb svg { width: 1.5rem; height: 1.5rem; }
+  .tabbar .tab__orb svg { width: 1.95rem; height: 1.95rem; }
   .tab__orb::after {
     content: ''; position: absolute; inset: -20% 60% -20% -60%; transform: skewX(-20deg) translateX(-60%);
     background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 75%, transparent), transparent);
@@ -526,7 +526,8 @@
   .tab--make:active .tab__orb { transform: scale(.92); }
 }
 @keyframes orbShine { 0%, 60% { transform: skewX(-20deg) translateX(-60%); } 85%, 100% { transform: skewX(-20deg) translateX(330%); } }
-@keyframes orbTwinkle { 0%, 55%, 100% { transform: none; } 70% { transform: rotate(45deg) scale(1.18); } 85% { transform: rotate(90deg); } }
+/* the unicorn tosses its head as the light passes */
+@keyframes orbTwinkle { 0%, 55%, 100% { transform: none; } 66% { transform: rotate(-12deg) scale(1.08); } 78% { transform: rotate(8deg); } 88% { transform: rotate(-3deg); } }
 
 /* ===== policy pages ====================================== */
 .legal__body { max-width: 68ch; }

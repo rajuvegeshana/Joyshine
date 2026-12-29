@@ -22,7 +22,7 @@ const K = {
     hud: 'Unicorn',
     count: 9,
     motif: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="var(--art-2)" opacity=".5"/><circle cx="14" cy="14" r="5" fill="var(--sheen)" opacity=".7"/></svg>',
-    spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5L10 13l-6.5-2L10 9z"/></svg>',
+    spark: window.ICONS.spark,
     acc: '<g class="acc"><ellipse cx="136" cy="44" rx="8" ry="6" fill="var(--art-3)" opacity=".92" transform="rotate(-18 136 44)"/><circle cx="136" cy="44" r="2.4" fill="var(--art-4)" opacity=".5"/><path d="M128 52q4-8 10-8" stroke="var(--art-3)" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".7"/></g>',
   },
 
@@ -84,6 +84,16 @@ const K = {
     motif: '<svg viewBox="0 0 40 40"><path d="M20 4v32M6 12l28 16M34 12 6 28" stroke="var(--sheen)" stroke-width="3" stroke-linecap="round"/></svg>',
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.4 7 20.6 17M20.6 7 3.4 17"/></svg>',
     acc: '<g class="acc"><path d="M124 40q18-20 32-4l-6 14h-24z" fill="var(--art-2)"/><path d="M120 52h38" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".94"/><circle cx="158" cy="38" r="6" fill="#fff" opacity=".94"/><path d="M96 130q24 10 44 0" stroke="var(--art-2)" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M116 136v16" stroke="var(--art-2)" stroke-width="7" stroke-linecap="round"/></g>',
+  },
+
+  newyear: {
+    words: { browse: 'Every shelf, ready for the new year.', strip: 'Midnight, gold and a few fireworks', empty: 'Nothing here yet. A fresh page, then.' },
+    note: 'Fireworks over the print bed',
+    hud: 'First print of the year',
+    count: 12,
+    motif: '<svg viewBox="0 0 40 40"><g stroke-width="2.2" stroke-linecap="round"><path d="M20 13V4M20 27v9M13 20H4M27 20h9" stroke="var(--art-3)"/><path d="m15 15-5.5-5.5M25 15l5.5-5.5M15 25l-5.5 5.5M25 25l5.5 5.5" stroke="var(--art-2)"/></g><circle cx="20" cy="20" r="2" fill="var(--art-3)"/></svg>',
+    spark: window.ICONS.spark,
+    acc: '<g class="acc"><g stroke-width="3" stroke-linecap="round"><path d="M160 34V22M160 50v12M152 42h-12M168 42h12" stroke="var(--art-3)"/><path d="m154 36-8-8M166 36l8-8M154 48l-8 8M166 48l8 8" stroke="var(--art-2)"/><path d="M36 78v-8M36 90v8M30 84h-8M42 84h8" stroke="var(--art-3)"/></g><path d="M46 158l3.5 8.5L58 170l-8.5 3.5L46 182l-3.5-8.5L34 170l8.5-3.5z" fill="var(--art-3)"/></g>',
   },
 
   navratri: {

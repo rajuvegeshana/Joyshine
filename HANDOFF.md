@@ -203,8 +203,8 @@ to the homepage.
 which exposes a product id and a count and nothing else. Appears only once
 something has genuinely sold.
 
-**Eleven + eight themes** — clay, retro, futuristic, halloween, diwali, holi,
-christmas, navratri, ganesh, krishna, tiranga, plus Valentine's week: rose,
+**Twelve + eight themes** — clay, retro, futuristic, halloween, diwali, holi,
+christmas, newyear, navratri, ganesh, krishna, tiranga, plus Valentine's week: rose,
 propose, chocolate, teddy, promise, hug, kiss, valentine. Each brings its own
 colours, typeface, motif drifting behind the page, accessory on the hero
 unicorn, accent icon, wording and easing.

@@ -490,6 +490,65 @@
 }
 
 /* ===========================================================
+   7b. NEW YEAR — midnight, champagne gold and a little pink.
+   It wore the Christmas look until it had one of its own.
+   =========================================================== */
+:root[data-theme="newyear"] {
+  --bg: #14122e;
+  --texture:
+    radial-gradient(760px 520px at 86% -6%, rgba(255,212,121,.17), transparent 68%),
+    radial-gradient(640px 460px at 2% 14%, rgba(255,143,192,.13), transparent 68%),
+    radial-gradient(620px 460px at 55% 104%, rgba(140,118,255,.2), transparent 70%);
+
+  --ink: #d9d3f0; --ink-strong: #fff8e8; --ink-soft: #b6aed8; --ink-quiet: #9188b8;
+  --surface: #1f1b42; --surface-2: #292452;
+  --line: rgba(255,226,170,.16); --line-strong: rgba(255,226,170,.32);
+  --border-w: 1px;
+
+  --brand: #ffd479;  --brand-ink: #241a3d; --brand-edge: #ffe6b0;
+  --accent: #ff8fc0; --accent-ink: #3a0f2a;
+  --hot: #ff8a9c;
+  --wa: #6fdca6; --wa-edge: transparent; --wa-ink: #6fdca6;
+
+  --stage: linear-gradient(158deg, #352c6b 0%, #2a2355 52%, #46305f 100%);
+  --stage-border: 1px solid rgba(255,226,170,.18);
+  --grid: rgba(255,226,170,.14);
+  --sheen: rgba(255,255,255,.16);
+  --scrim: rgba(8,6,24,.66);
+
+  --art-1: #a48bff; --art-2: #ff8fc0; --art-3: #ffd479; --art-4: #14122e;
+  --art-glow: rgba(255,212,121,.5);
+
+  --r-s: 12px; --r-btn: 999px; --r-l: 24px; --r-xl: 32px;
+
+  --shadow-1: 0 12px 26px -14px rgba(4,2,18,.85), 0 1px 0 rgba(255,255,255,.06) inset;
+  --shadow-2: 0 26px 52px -24px rgba(4,2,18,.9), 0 1px 0 rgba(255,255,255,.08) inset;
+  --shadow-3: -20px 0 60px rgba(4,2,18,.65);
+  --btn-border: 1px solid rgba(255,226,170,.28);
+  --btn-shadow: 0 8px 18px -10px rgba(4,2,18,.8);
+  --btn-shadow-hover: 0 14px 30px -12px rgba(255,212,121,.45);
+  --btn-shadow-press: 0 3px 8px -4px rgba(4,2,18,.8);
+  --card-border: 1px solid rgba(255,226,170,.14);
+  --tag-shadow: 0 8px 18px -10px rgba(255,143,192,.7);
+
+  --font-display: 'Baloo 2', 'Nunito', sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --display-weight: 800; --display-tracking: -.015em; --display-case: none;
+  --body-weight: 450; --btn-case: none; --btn-tracking: .01em;
+
+  --header-bg: rgba(20,18,46,.84); --header-blur: blur(14px);
+  --strip-bg: #1f1b42; --strip-ink: #e8ddf5;
+  --save-bg: rgba(255,143,192,.18); --save-ink: #ffb3d4;
+  --code-bg: #0e0c22; --code-ink: #ffe6b0;
+  --ring: rgba(255,212,121,.3); --focus: #ffd479;
+  --layer-line: rgba(255,255,255,.2);
+  --search-bg: #1a1738;
+  --rig-line: rgba(255,226,170,.1); --rig-ink: rgba(255,226,170,.18); --rig-ink-2: #ffd479;
+}
+/* a gold horn vanishes on a gold button */
+:root[data-theme="newyear"] .tab__orb { --art-3: var(--ink-strong); }
+
+/* ===========================================================
    8. NAVRATRI — garba colours after dark. Royal blue and magenta
    with mirror-work gold.
    =========================================================== */

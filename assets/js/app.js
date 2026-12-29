@@ -14,7 +14,7 @@ const money = n => S.money(n);
 const THEMES = {
   clay: 'Clay', retro: 'Retro', future: 'Futuristic',
   halloween: 'Halloween', diwali: 'Diwali', holi: 'Holi',
-  christmas: 'Christmas', navratri: 'Navratri',
+  christmas: 'Christmas', newyear: 'New Year', navratri: 'Navratri',
   ganesh: 'Ganesh', krishna: 'Krishna', tiranga: 'Tiranga',
 };
 

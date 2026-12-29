@@ -17,7 +17,7 @@
 window.OCCASIONS = [
 
   /* ---- fixed dates: computed every year, nothing to maintain ---- */
-  { id: 'new-year', name: 'New Year', on: true, theme: 'christmas',
+  { id: 'new-year', name: 'New Year', on: true, theme: 'newyear',
     when: { type: 'fixed', md: '01-01' }, lead: 10, trail: 3, tag: 'gift',
     banner: { eyebrow: 'New Year', title: 'Start it brighter.',
       note: 'Desk pieces, lamps and little gifts to begin the year with.' } },
