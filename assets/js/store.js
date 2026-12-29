@@ -214,7 +214,9 @@ let later  = read(K.later, []).filter(i => byId(i.id));
 let recent = read(K.recent, []).filter(byId);
 let seen   = read(K.seen, []);
 
-const key = i => [i.id, i.v?.size || '', i.v?.material || '', i.v?.colour || '',
+/* every chosen option counts, whatever it is called: a small and a large must
+   never merge into one line, or the large is sold at the small's price */
+const key = i => [i.id, JSON.stringify(Object.entries(i.v || {}).sort()),
                   i.note || '', JSON.stringify(i.opts || {})].join('|');
 const save = () => { write(K.cart, cart); write(K.wish, wish); write(K.later, later); };
 
