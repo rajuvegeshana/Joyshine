@@ -89,7 +89,7 @@ window.JOYSHINE = {
      forceOccasion run a specific occasion right now, off-season   */
   occasions: {
     auto: true,
-    forceTheme: null,      // 'retro' | 'future' | 'clay' | null
+    forceTheme: 'bright',  // 'bright' | 'clay' | 'retro' | 'future' | null
     forceOccasion: null,   // an id from occasions.js, or null
   },
 
@@ -201,6 +201,10 @@ window.JOYSHINE = {
       art: { for: 'road-trip-plate-basic', style: 'road',
              wide: 'assets/img/banner/road-trip-wide.webp', phone: 'assets/img/banner/road-trip-phone.webp' },
     },
+    /* A free gift once the goods in the cart reach `above`. The customer picks
+       one of the products named here; a hidden product drops out by itself, and
+       with none left the offer and its ribbon line disappear. */
+    gift: { on: true, above: 1999, first: 'butterfly-magnets', second: 'weight-plate-keychain', third: '' },
     ribbon: { on: false, text: '', cta: '', href: '#/shop', dismissible: true },
     welcome: {
       on: false, delay: 6, art: 'giftbox',
@@ -249,8 +253,8 @@ window.JOYSHINE = {
     ogImage: '',
   },
 
-  /* ---- Which look loads first: retro | future | clay -------- */
-  defaultTheme: 'clay',
+  /* ---- Which look loads first: bright | clay | retro | future -------- */
+  defaultTheme: 'bright',
 
   /* ---- Homepage rails: reorder or delete freely -------------
      kind: 'new' | 'trending' | 'bestseller' | 'gift' | 'under'

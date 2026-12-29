@@ -280,6 +280,7 @@ function totals(items) {
     sub, saved, off, offerWhy: d.why,
     code: off ? window.PROMO?.applied?.code : '',
     ship, free, grand: afterCode + ship,
+    gift: window.PROMO?.gift(sub) || null,
     count: items.reduce((n, i) => n + i.qty, 0),
   };
 }

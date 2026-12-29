@@ -1218,3 +1218,89 @@
   --search-bg: #ffecf0;
   --rig-line: rgba(198,28,62,0.13); --rig-ink: rgba(89,32,47,0.2); --rig-ink-2: #c61c3e;
 }
+
+/* ===========================================================
+   BRIGHT — white page, violet and yellow panels, one clean font.
+   Brings its own home page layout: see bright.js and bright.css.
+   =========================================================== */
+:root[data-theme="bright"] {
+  --bg: #f5f5f7;
+  --texture: none;
+
+  --ink: #433f5c;
+  --ink-strong: #1a1535;
+  --ink-soft: #5a5672;
+  --ink-quiet: #6b6782;
+
+  --surface: #ffffff;
+  --surface-2: #f4f3f7;
+  --line: rgba(26,21,53,.1);
+  --line-strong: rgba(26,21,53,.18);
+  --border-w: 1px;
+
+  --brand: #5b2a9d;     --brand-ink: #ffffff;  --brand-edge: transparent;
+  --accent: #fcd21c;    --accent-ink: #1a1535;
+  --hot: #e0344f;
+  --wa: #25d366;        --wa-edge: transparent; --wa-ink: #12803b;
+
+  --stage: #efeef3;
+  --stage-border: 0;
+  --grid: rgba(26,21,53,.08);
+  --sheen: rgba(255,255,255,.78);
+  --scrim: rgba(26,21,53,.45);
+
+  --art-1: #7a45c8;  --art-2: #ff8fb8;  --art-3: #fcd21c;  --art-4: #1a1535;
+  --art-glow: #e6dcff;
+
+  --r-s: 12px; --r-btn: 14px; --r-l: 22px; --r-xl: 32px;
+
+  --shadow-1: none;
+  --shadow-2: 0 18px 34px -20px rgba(26,21,53,.35);
+  --shadow-3: -22px 0 60px rgba(26,21,53,.22);
+  --btn-border: 0;
+  --btn-shadow: none;
+  --btn-shadow-hover: 0 10px 18px -10px rgba(26,21,53,.45);
+  --btn-shadow-press: none;
+  --card-border: 0;
+  --tag-shadow: none;
+
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-body: 'Outfit', system-ui, sans-serif;
+  --display-weight: 600;
+  --display-tracking: -.02em;
+  --display-case: none;
+  --body-weight: 400;
+  --btn-case: none;
+  --btn-tracking: .01em;
+
+  --header-bg: rgba(255,255,255,.9);
+  --header-blur: blur(14px);
+  --strip-bg: #ffffff; --strip-ink: #5a5672;
+  --save-bg: #e8f8ee; --save-ink: #12703a;
+  --code-bg: #1a1535; --code-ink: #fff3b8;
+  --ring: rgba(91,42,157,.25);
+  --focus: #5b2a9d;
+  --layer-line: rgba(255,255,255,.5);
+  --search-bg: #ffffff;
+  --rig-line: rgba(87,74,114,0.1);
+  --rig-ink: rgba(87,74,114,0.15);
+  --rig-ink-2: #9b7bff;
+
+  /* the loud colours of the big panels. Other looks leave these unset and
+     the panels fall back to that look's own brand and accent. */
+  --pop-1: #5b2a9d; --pop-1-ink: #ffffff;
+  --pop-2: #fcd21c; --pop-2-ink: #1a1535;
+  /* no ruler and no print bed: this look keeps the page plain */
+  --rig-h: 0px;
+}
+@media (max-width: 899px) { :root[data-theme="bright"] { --rig-h: 0px; } }
+:root[data-theme="bright"] :is(.rig-top, .rig-bed, .rig-feed) { display: none; }
+:root[data-theme="bright"] .topbar:has(.rig-top) { border-bottom: 1px solid var(--line); }
+:root[data-theme="bright"] .btn--pay { background: var(--accent); color: var(--accent-ink); }
+:root[data-theme="bright"] .r:not(.in) { transform: translateY(34px) scale(.97); }
+:root[data-theme="bright"] .card { border: 0; }
+/* sparkle belongs to New Year; the rest of the year the page is still */
+:root[data-theme="bright"]:not([data-occ="new-year"]) .motif { display: none; }
+:root[data-theme="bright"] .motif i { width: calc(20px * var(--s, 1)); height: calc(20px * var(--s, 1)); animation: brightTwinkle 5s var(--d, 0s) infinite ease-in-out; }
+@keyframes brightTwinkle { 0%, 60%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 30% { opacity: .9; transform: scale(1) rotate(40deg); } }
+@media (prefers-reduced-motion: reduce) { :root[data-theme="bright"] .motif { display: none; } }

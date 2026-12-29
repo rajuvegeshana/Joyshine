@@ -82,6 +82,14 @@ async function load() {
     if (preview.occasions) applyOccasions(preview.occasions);
   }
 
+  /* ?look=bright shows a look to whoever opens that link and changes nothing
+     for anyone else, so a new one can be tried on a real phone first */
+  const look = new URLSearchParams(location.search).get('look');
+  if (/^[a-z]+$/.test(look || '')) {
+    window.JOYSHINE.defaultTheme = look;
+    (window.JOYSHINE.occasions = window.JOYSHINE.occasions || {}).forceTheme = look;
+  }
+
   loaded = { data, preview, from };
   return loaded;
 }

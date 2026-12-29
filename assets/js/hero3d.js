@@ -32,7 +32,7 @@ const wanted = () => !failed && !(window.JOYSHINE.hero || {}).art
 function mount(root) {
   stop();
   seen?.disconnect();
-  host = root.querySelector('.hero .printer');
+  host = root.querySelector('.hero .printer, .fresh .printer');
   if (!host || !wanted()) { host = null; return; }
   /* keep the drawn piece out of sight while the library arrives, so the
      hero does not show one thing and then swap to another */
@@ -442,6 +442,7 @@ function build() {
     if (piece.light) { lamp.position.set(...piece.light); lamp.color.set(piece.light[3]); }
     const p = (window.PRODUCTS || []).find(x => x.id === id);
     if (hud.link) { hud.link.textContent = p.name; hud.link.href = `#/p/${id}`; }
+    document.dispatchEvent(new CustomEvent('joyshine:printing', { detail: id }));
   }
 
   const headAt = new T.Vector2();
@@ -571,6 +572,13 @@ function build() {
   return {
     canvas, attach,
     resume() { last = 0; },
+    /* start on a piece the visitor asked for, a little way in */
+    show(id) {
+      const i = list.findIndex(p => p[0] === id);
+      if (i < 0) return;
+      load(i); time = PRINT_S * .25;
+      if (still.matches) this.pose();
+    },
     /* motion turned off: one finished piece, lit, standing still */
     pose() { time = PRINT_S + 1.7; place(time, 1); piece.group.rotation.y = 0; draw(); },
     frame(ms) {
@@ -587,5 +595,7 @@ function build() {
   };
 }
 
-return { mount };
+/* the ids drawn in PIECES, for pages that list them before the library loads */
+const pieces = ['mushroom-lamp', 'cake-jewellery-box', 'ice-cream-lamp', 'legged-planters'];
+return { mount, pieces, show: id => rig?.show(id) };
 })();

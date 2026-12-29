@@ -369,6 +369,30 @@ html, body { overflow-x: clip; }
 }
 .ribbon__x:hover { opacity: 1; }
 
+/* offers take turns on one line, so the page below never moves */
+.ribbon--offers { display: block; padding: 0; height: 36px; overflow: hidden; background: linear-gradient(90deg, #1a1535, #5b2a9d 50%, #1a1535); color: #fff; font-size: .9rem; }
+.ribbon__lines { display: grid; height: 100%; }
+.ribbon__line { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: .55rem; white-space: nowrap; opacity: 0; visibility: hidden; transform: translateY(70%); transition: opacity .4s, transform .5s var(--ease), visibility 0s .4s; }
+.ribbon__line.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.ribbon__line em { display: inline-flex; align-items: center; gap: .3rem; padding: .08rem .5rem; border-radius: 99px; background: #e0344f; font-style: normal; font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.ribbon__line em::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: ribbonBlink 1.6s ease-in-out infinite; }
+.ribbon__twinkle { position: absolute; inset: 0; pointer-events: none; animation: ribbonBlink 3.2s ease-in-out infinite;
+  background: radial-gradient(circle, #fcd21c 1px, transparent 1.7px) 0 0 / 74px 29px, radial-gradient(circle, #fff .8px, transparent 1.4px) 31px 12px / 113px 23px; }
+@keyframes ribbonBlink { 50% { opacity: .3; } }
+
+/* ===== free gift ========================================= */
+.gift { margin: 0 0 1rem; padding: .8rem .9rem; border: var(--border-w) dashed var(--brand); border-radius: var(--r-s); background: var(--surface-2); font-size: .88rem; min-width: 0; }
+.gift p { margin: 0; }
+.gift legend { padding-inline: .35rem; font-weight: 700; color: var(--ink-strong); }
+.gift__bar { display: block; height: 7px; margin-top: .5rem; border-radius: 9px; background: var(--line); overflow: hidden; }
+.gift__bar i { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: width .5s var(--ease); }
+.gift__picks { display: grid; gap: .45rem; }
+.gift__pick { display: grid; grid-template-columns: auto 42px 1fr; align-items: center; gap: .6rem; cursor: pointer; line-height: 1.25; }
+.gift__pick input { accent-color: var(--brand); width: 1.05rem; height: 1.05rem; }
+.gift__pic { width: 42px; height: 42px; border-radius: 9px; overflow: hidden; }
+.gift__pic img, .gift__pic svg { width: 100%; height: 100%; object-fit: cover; }
+.gift--got { display: flex; justify-content: space-between; gap: 1rem; margin-block: .8rem; }
+
 /* ===== welcome offer ===================================== */
 .welcome {
   position: fixed; inset: 0; z-index: 150;

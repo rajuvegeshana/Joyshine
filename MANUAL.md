@@ -245,6 +245,11 @@ in Occasions like any other.
 
 ### What a theme changes
 
+**Bright** is the one look that also changes the layout: sliding banners, shelf tiles
+with photos and prices, the printer on a purple stage, and the large footer. Choose any
+other look and the earlier home page comes back. To see a look without changing the
+shop for anyone else, open `joyshine.in/?look=clay`, or any other look's name.
+
 A look is not only a palette. Each one brings its own motif drifting behind the
 page — bats for Halloween, flames for Diwali, powder for Holi, snow for
 Christmas, dandiya for Navratri, feathers for Krishna, ribbons for the national
@@ -296,6 +301,12 @@ you publish it. Nothing appears on the shop until you say so.
   the product, and the strip goes away by itself if you hide that product. The
   Road Trip Plate has its own black and gold scene. Any other product shows
   its own photo in the shop's colours.
+- **Free gift** — customers who spend the amount you set choose one of up to three
+  products as a gift. The cart shows how much is left to spend, and their choice
+  arrives in the order's **Notes**, so read those when you pack. While it is on, the
+  very top of the shop announces it, along with free delivery. A "sale is live" line
+  joins in by itself only when a product has a reduced price. Hide a gift product and
+  it drops out of the offer.
 - **Ribbon** — one line across the very top. Good for a sale or a dispatch
   cut-off.
 - **Welcome popup** — shown once to each new visitor, never again on that

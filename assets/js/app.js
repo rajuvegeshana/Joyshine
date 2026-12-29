@@ -12,7 +12,7 @@ const money = n => S.money(n);
 
 /* ===== THEME ============================================== */
 const THEMES = {
-  clay: 'Clay', retro: 'Retro', future: 'Futuristic',
+  bright: 'Bright', clay: 'Clay', retro: 'Retro', future: 'Futuristic',
   halloween: 'Halloween', diwali: 'Diwali', holi: 'Holi',
   christmas: 'Christmas', newyear: 'New Year', navratri: 'Navratri',
   ganesh: 'Ganesh', krishna: 'Krishna', tiranga: 'Tiranga',
@@ -30,6 +30,8 @@ function setTheme(name, say) {
 
 function paintTheme(name) {
   document.documentElement.dataset.theme = name;
+  document.documentElement.dataset.occ = window.OCC_NOW?.id || '';
+  document.documentElement.classList.toggle('is-bright', !!window.BRIGHT?.on());
   window.KIT?.apply(name);
   window.SKIN?.cursors();   /* a look may bring its own pointer */
   $$('.themer button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
@@ -144,6 +146,7 @@ function render() {
   window.KIT?.apply(document.documentElement.dataset.theme);
   window.SKIN?.apply(view);
   window.HERO3D?.mount(view);
+  window.BRIGHT?.mount(view);
   fillBrand(view);
   reveals(view); sparkles();
   const track = $('#stripTrack'); if (track) track.innerHTML += track.innerHTML;
@@ -258,6 +261,9 @@ function fillBrand(root = document) {
   const pretty = '+' + CFG.whatsapp.number.replace(/^(\d{2})(\d{5})(\d+)$/, '$1 $2 $3');
   ['#waNumber', '#waNumber2', '#waNumber3'].forEach(s => { const e = $(s, root) || $(s); if (e) e.textContent = pretty; });
   const by = $('#payBy'); if (by) by.hidden = !S.canPay();
+  $$('[data-instahref]', root).forEach(el => el.href = CFG.brand.instagram);
+  $$('[data-mailhref]', root).forEach(el => el.href = 'mailto:' + CFG.brand.email);
+  const fw = $('#footWa'); if (fw) { fw.href = 'https://wa.me/' + CFG.whatsapp.number; fw.innerHTML = I.wa; }
   const call = $('#waCall'); if (call) call.href = 'tel:+' + CFG.whatsapp.number;
 }
 
@@ -479,6 +485,25 @@ function lineHTML(it, i, later) {
   </div>`;
 }
 
+/* how close they are to the gift, then which one they would like. `name` keeps
+   the radios in the cart apart from the ones in the order form */
+function giftHTML(g, name) {
+  if (!g) return '';
+  if (g.left) return `<div class="gift"><p>Add <b class="num">${money(g.left)}</b> more for a free gift</p>
+    <span class="gift__bar" aria-hidden="true"><i style="width:${Math.round((1 - g.left / g.above) * 100)}%"></i></span></div>`;
+  return `<fieldset class="gift gift--won"><legend>${g.picks.length > 1 ? 'Choose your free gift' : 'Your free gift'}</legend>
+    <div class="gift__picks">${g.picks.map(p => `<label class="gift__pick"><input type="radio" name="${name}" value="${esc(p.id)}" data-giftpick${p === g.pick ? ' checked' : ''}>
+      <span class="gift__pic">${picOf({ id: p.id })}</span><span>${esc(p.name)}</span></label>`).join('')}</div></fieldset>`;
+}
+const giftName = t => (t.gift && !t.gift.left ? t.gift.pick.name : '');
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-giftpick]')) return;
+  window.PROMO.pickGift(e.target.value);
+  /* the same choice is shown in the cart and in the order form */
+  $$('[data-giftpick]').forEach(r => { r.checked = r.value === e.target.value; });
+  if (waItems?.length) buildOrderPreview();
+});
+
 function paintCart(pop = true) {
   const body = $('#cartBody'), foot = $('#cartFoot');
   const laterHTML = S.later.length
@@ -492,7 +517,7 @@ function paintCart(pop = true) {
   }
 
   const suggest = window.PRODUCTS.filter(p => !p.quote && !S.cart.some(c => c.id === p.id) && S.has(p, 'bestseller')).slice(0, 4);
-  body.innerHTML = S.cart.map((it, i) => lineHTML(it, i)).join('') + laterHTML +
+  body.innerHTML = giftHTML(S.totals(S.cart).gift, 'giftCart') + S.cart.map((it, i) => lineHTML(it, i)).join('') + laterHTML +
     (suggest.length ? `<h4 class="panel__sub">You may also like</h4>
       <div class="minis">${suggest.map(p => `<a class="mini" href="#/p/${p.id}" data-close>
         <span class="mini__a">${picOf({ id: p.id })}</span>
@@ -868,7 +893,7 @@ function waTotal() {
     return `<div class="waline"><span class="line__art">${picOf(it)}</span>
       <span class="waline__t"><b>${esc(p.name)}</b><small>${v ? esc(v) + ' · ' : ''}Quantity ${it.qty}</small></span>
       <b class="num">${money(S.lineTotal(it).net)}</b></div>`;
-  }).join('');
+  }).join('') + giftHTML(t.gift, 'giftOrder');
   $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${money(t.grand)}`;
   $('#paySend').innerHTML = `${I.bolt}Pay ${money(t.grand)}`;
   $('#waSend').innerHTML = onSite ? `${I.check}Place order for ${money(t.grand)}` : `${I.wa}Open WhatsApp with this order`;
@@ -1023,6 +1048,7 @@ function orderMessage() {
     else if (it.note) L.push(`   Note: ${it.note}`);
     if (l.off) L.push(`   ${l.off}% bulk discount`);
   });
+  if (giftName(t)) L.push('', `Free gift: ${giftName(t)}`);
   L.push('', `Subtotal: ${money(t.sub)}`);
   if (t.saved) L.push(`Bulk savings: -${money(t.saved)}`);
   if (t.off) L.push(`Code ${t.code}: -${money(t.off)}`);
@@ -1269,12 +1295,15 @@ async function askPay(body) {
   return d;
 }
 
-function customerOf(who) {
+/* The gift travels in the notes. They already reach the panel, the order email
+   and the payment function, so nothing on the server has to change for it. */
+function customerOf(who, gift = '') {
   /* an address typed before choosing to collect is not wanted any more */
   if (who.mode === 'Pickup') who = { ...who, flat: '', bldg: '', floor: '', addr: '', area: '', mark: '', city: '', pin: '', state: '' };
   return { name: who.name || '', phone: who.phone || '', email: who.email || '',
            address: addrLine(who) || who.addr || '', landmark: who.mark || '', city: who.city || '',
-           pin: who.pin || '', state: who.state || '', mode: who.mode || '', notes: who.notes || '' };
+           pin: who.pin || '', state: who.state || '', mode: who.mode || '',
+           notes: gift ? [`Free gift: ${gift}`, who.notes].filter(Boolean).join(' | ') : who.notes || '' };
 }
 
 let paymentOpen = false;
@@ -1292,7 +1321,7 @@ async function payNow() {
     const [, token] = await Promise.all([
       loadRazorpay().catch(() => { rzp = null; throw new Error('Could not open the payment page. Check your connection and try again.'); }),
       window.ACCOUNT.token()]);
-    const o = await askPay({ action: 'create', token, code: t.code, expect: t.grand, customer: customerOf(who),
+    const o = await askPay({ action: 'create', token, code: t.code, expect: t.grand, customer: customerOf(who, giftName(t)),
       items: items.map(it => ({ id: it.id, v: it.v, qty: it.qty, note: it.note, opts: it.opts || null })) });
     new window.Razorpay({
       key: o.key, order_id: o.order_id, amount: o.amount, currency: CFG.currency,
@@ -1322,7 +1351,8 @@ function picOf(it) {
    guest has no other copy of this, so it repeats everything we hold.
    `sure` is false only while a payment is still being confirmed. */
 function donePage({ icon, title, lede, row, pics, ref, track, pay, tab, sure = true }) {
-  const c = row.customer, t = row.totals, pickup = c.mode === 'Pickup', L = CFG.legal || {};
+  const [, won = '', note = row.customer.notes] = (row.customer.notes || '').match(/^Free gift: ([^|]+?)(?: \| ([\s\S]*)|$)/) || [];
+  const c = { ...row.customer, notes: won && note === row.customer.notes ? '' : note }, t = row.totals, pickup = c.mode === 'Pickup', L = CFG.legal || {};
   const extra = i => [i.variant, ...(i.options ? Object.entries(i.options).map(([k, v]) => `${k}: ${/^https?:/.test(v) ? 'file attached' : v}`) : [i.note])]
     .filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('');
   const sum = (label, value, cls = '') => `<div${cls ? ` class="${cls}"` : ''}><span>${label}</span><span class="num">${value}</span></div>`;
@@ -1344,6 +1374,7 @@ function donePage({ icon, title, lede, row, pics, ref, track, pay, tab, sure = t
         <div>${row.items.map((i, n) => `<div class="line"><span class="line__art">${pics[n]}</span>
           <div><h4>${esc(i.name)}</h4>${extra(i)}<small>Quantity ${esc(i.qty)}</small></div>
           <div class="line__right"><b class="num">${money(i.total)}</b></div></div>`).join('')}</div>
+        ${won ? `<p class="gift gift--got"><span>Free gift</span><b>${esc(won)}</b></p>` : ''}
         <div class="totals">
           ${sum('Subtotal', money(t.sub))}
           ${t.off ? sum(`Code ${esc(t.code)}`, '&minus;' + money(t.off), 'free') : ''}
@@ -1409,7 +1440,7 @@ function orderRow(channel, items, totals, buyer) {
     }),
     totals: { sub: totals.sub, saved: totals.saved, ship: totals.ship, grand: totals.grand, count: totals.count,
               code: totals.code || '', off: totals.off || 0 },
-    customer: customerOf(buyer),
+    customer: customerOf(buyer, giftName(totals)),
   };
 }
 const recordOrder = (...order) => window.CATALOGUE.logOrder(orderRow('whatsapp', ...order));
@@ -1486,6 +1517,9 @@ async function boot() {
   if (matchMedia('(max-width: 720px)').matches) {
     $$('.foot__col').forEach((d, i) => { d.open = false; });
   }
+
+  $('#toTop')?.addEventListener('click', () => scrollTo({ top: 0,
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }));
 
   const bar = $('#topbar');
   const measure = () => document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');

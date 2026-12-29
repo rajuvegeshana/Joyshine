@@ -13,7 +13,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const CFG = window.JOYSHINE;
 const OCCS = window.OCCASIONS;
 const YEAR = new Date().getFullYear();
-const THEME_LIST = [['clay','Clay'],['retro','Retro'],['future','Futuristic'],
+const THEME_LIST = [['bright','Bright'],['clay','Clay'],['retro','Retro'],['future','Futuristic'],
   ['halloween','Halloween'],['diwali','Diwali'],['holi','Holi'],
   ['christmas','Christmas'],['newyear','New Year'],['navratri','Navratri'],
   ['ganesh','Ganesh'],['krishna','Krishna'],['tiranga','Tiranga'],
@@ -122,7 +122,18 @@ function fillLaunch() {
   el.replaceChildren(...list.map(p => new Option(p.name, p.id)));
   el.value = now;
 }
-document.addEventListener('focusin', e => { if (e.target.id === 'lbProduct') fillLaunch(); });
+document.addEventListener('focusin', e => { if (e.target.id === 'lbProduct') fillLaunch(); if (/^gf\d$/.test(e.target.id)) fillGifts(); });
+
+function fillGifts() {
+  const list = (window.PRODUCTS || []).filter(p => !p.hidden && !p.quote);
+  [['gf1', 'first'], ['gf2', 'second'], ['gf3', 'third']].forEach(([id, key]) => {
+    const el = $('#' + id); if (!el) return;
+    const now = getS('marketing.gift.' + key, '');
+    const all = now && !list.some(p => p.id === now) ? [{ id: now, name: now }, ...list] : list;
+    el.replaceChildren(new Option('None', ''), ...all.map(p => new Option(p.name, p.id)));
+    el.value = now;
+  });
+}
 
 function getS(path, fallback) {
   const parts = path.split('.');
@@ -330,10 +341,12 @@ function paintSettings() {
     merged().map(o => `<option value="${o.id}">${o.name}</option>`).join('');
   $('#forceOccasion').value = getS('occasions.forceOccasion', '') || '';
 
-  fillLaunch();
+  fillLaunch(); fillGifts();
   const M = [['lbOn','marketing.launch.on',1],['lbProduct','marketing.launch.product'],
              ['lbEyebrow','marketing.launch.eyebrow'],['lbCta','marketing.launch.cta'],
              ['lbTitle','marketing.launch.title'],['lbBody','marketing.launch.body'],
+             ['gfOn','marketing.gift.on',1],['gfAbove','marketing.gift.above'],
+             ['gf1','marketing.gift.first'],['gf2','marketing.gift.second'],['gf3','marketing.gift.third'],
              ['rbOn','marketing.ribbon.on',1],['rbText','marketing.ribbon.text'],
              ['rbCta','marketing.ribbon.cta'],['rbHref','marketing.ribbon.href'],
              ['rbX','marketing.ribbon.dismissible',1],
@@ -758,6 +771,11 @@ const LABELS = {
   'marketing.launch.title': 'Launch banner headline',
   'marketing.launch.body': 'Launch banner wording',
   'marketing.launch.cta': 'Launch banner button',
+  'marketing.gift.on': 'Free gift',
+  'marketing.gift.above': 'Free gift above',
+  'marketing.gift.first': 'Free gift, first choice',
+  'marketing.gift.second': 'Free gift, second choice',
+  'marketing.gift.third': 'Free gift, third choice',
   'marketing.ribbon.on': 'Top ribbon',
   'marketing.ribbon.text': 'Ribbon wording',
   'marketing.welcome.on': 'Welcome popup',

@@ -16,6 +16,16 @@ window.KIT = (() => {
    the spark is the accent icon in buttons and empty states. */
 const K = {
 
+  bright: {
+    words: { browse: 'Shop by shelf.', strip: 'Made to order', empty: 'Nothing here yet. Try another shelf.' },
+    note: 'Printed after you order',
+    hud: 'Unicorn',
+    count: 14,
+    motif: '<svg viewBox="0 0 40 40"><path d="M20 2 24 16l14 4-14 4-4 14-4-14L2 20l14-4z" fill="var(--art-3)"/></svg>',
+    spark: window.ICONS.spark,
+    acc: '',
+  },
+
   clay: {
     words: { browse: 'Every shelf, one little studio.', strip: 'Pressed, sanded, packed by hand', empty: 'Nothing here yet — the shelf is waiting.' },
     note: 'Pressed soft, printed slow',

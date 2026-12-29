@@ -40,8 +40,10 @@ function ping() {
 
 /* ---------- the top ribbon -------------------------------- */
 function ribbon() {
-  const r = CFG().marketing?.ribbon;
-  if (!r || !r.on || !r.text) return;
+  const r = CFG().marketing?.ribbon || {};
+  const live = offers(), own = r.on && r.text;
+  if (live.length) return offerRibbon(own ? [{ text: esc(r.text) }, ...live] : live);
+  if (!own) return;
   if (r.dismissible && sessionStorage.getItem('joyshine.ribbon') === r.text) return;
 
   const el = document.createElement('div');
@@ -57,6 +59,50 @@ function ribbon() {
     el.remove();
     document.documentElement.style.setProperty('--ribbon-h', '0px');
   });
+}
+
+/* ---------- free gift ------------------------------------- */
+const PICK = 'joyshine.gift';
+function giftOffer() {
+  const g = CFG().marketing?.gift;
+  if (!g?.on || !(+g.above > 0)) return null;
+  const picks = [g.first, g.second, g.third].map(id => (window.PRODUCTS || []).find(p => p.id === id && !p.hidden)).filter(Boolean);
+  return picks.length ? { above: +g.above, picks: [...new Set(picks)] } : null;
+}
+/* judged on the goods, like free delivery, so a code cannot take it away */
+function gift(sub) {
+  const o = giftOffer(); if (!o || !sub) return null;
+  let id = ''; try { id = localStorage.getItem(PICK) || ''; } catch {}
+  return { ...o, left: Math.max(0, o.above - sub), pick: o.picks.find(p => p.id === id) || o.picks[0] };
+}
+function pickGift(id) { try { localStorage.setItem(PICK, id); } catch {} }
+
+/* What the ribbon may say. Each line comes from something the shop is really
+   doing, so it can never announce a sale with nothing reduced. */
+function offers() {
+  const g = giftOffer(); if (!g) return [];
+  const out = [{ text: `<b>Free gift</b> on orders above <b>${money(g.above)}</b>`, live: true }];
+  const occ = window.OCC_NOW?.name;
+  if ((window.PRODUCTS || []).some(p => !p.hidden && !p.quote && p.was > p.price))
+    out.unshift({ text: `<b>${occ ? esc(occ) + ' sale' : 'Sale'} is live</b>`, live: true });
+  const free = CFG().shipping?.freeAbove;
+  if (free > 0) out.push({ text: `<b>Free delivery</b> above <b>${money(free)}</b>` });
+  return out;
+}
+function offerRibbon(list) {
+  const el = document.createElement('a');
+  el.className = 'ribbon ribbon--offers'; el.href = '#/shop';
+  el.innerHTML = `<i class="ribbon__twinkle" aria-hidden="true"></i><span class="ribbon__lines">${list.map((m, i) =>
+    `<span class="ribbon__line${i ? '' : ' on'}"><span>${m.text}</span>${m.live ? '<em>Live</em>' : ''}</span>`).join('')}</span>`;
+  document.body.prepend(el);
+  document.documentElement.style.setProperty('--ribbon-h', el.offsetHeight + 'px');
+  const lines = [...el.querySelectorAll('.ribbon__line')];
+  if (lines.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let at = 0;
+  setInterval(() => {
+    if (document.hidden || el.matches(':hover, :focus')) return;
+    lines[at].classList.remove('on'); at = (at + 1) % lines.length; lines[at].classList.add('on');
+  }, 4000);
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
@@ -195,5 +241,5 @@ function start() {
   ping();
 }
 
-return { start, check, recheck, clear, discount, claim, get applied() { return applied; } };
+return { start, gift, pickGift, check, recheck, clear, discount, claim, get applied() { return applied; } };
 })();

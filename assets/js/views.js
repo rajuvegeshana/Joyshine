@@ -190,27 +190,8 @@ function launchBanner() {
     ${pic ? `<div class="launch__pic" aria-hidden="true"><img src="${esc(pic)}" alt="" width="1200" height="1200" fetchpriority="high"></div>` : ''}
   </section>`;
 }
-function home() {
-  return `
-  ${launchBanner()}
-  <section class="hero wrap">
-    <div class="hero__grid">
-      <div class="hero__copy">
-        <p class="eyebrow r"><span data-origin>${esc(CFG.brand.origin)}</span><span class="chip chip--theme" data-themenote></span></p>
-        <h1 class="r" style="--d:70ms">Creative things<br>for a brighter<em>everyday.</em></h1>
-        <p class="lede r" style="--d:140ms">${esc(CFG.brand.blurb)}</p>
-        <div class="hero__cta r" style="--d:210ms">
-          <a class="btn btn--pay" href="#/shop">${ico('bolt')}Shop products</a>
-          <a class="btn btn--ghost" href="#/custom"><span data-spark>${I.spark}</span>Create something custom</a>
-        </div>
-        <dl class="hero__facts r" style="--d:280ms">
-          <div class="fact"><b class="num">${window.PRODUCTS.filter(p => !p.hidden).length}</b><span>things to print</span></div>
-          <div class="fact"><b class="num">0.05<span style="font-size:.6em">mm</span></b><span>finest layer</span></div>
-          <div class="fact"><b class="num">2-4</b><span>days to dispatch</span></div>
-          <div class="fact"><b>Your design</b><span>printed too</span></div>
-        </dl>
-      </div>
-      <div class="printer r" style="--d:120ms" aria-hidden="true">
+/* drawn first, then taken over by hero3d.js */
+const printerBox = () => `<div class="printer r" style="--d:120ms" aria-hidden="true">
         <div class="printer__glow"></div><div class="printer__bed"></div>
         <div class="sparkles" id="sparkles"></div>
         <div class="printer__art"><svg viewBox="0 0 200 200"><g class="build">
@@ -252,7 +233,30 @@ function home() {
         </g></svg></div>
         <div class="printer__nozzle"></div>
         <div class="printer__hud"><span>Now printing · <b data-hud>Unicorn</b></span><span>Bed <b>60°C</b></span></div>
+      </div>`;
+
+function home() {
+  const bright = window.BRIGHT?.on();
+  return `
+  ${bright ? window.BRIGHT.top({ launch: launchBanner(), printer: printerBox(), cats: homeCats() }) : `${launchBanner()}
+  <section class="hero wrap">
+    <div class="hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow r"><span data-origin>${esc(CFG.brand.origin)}</span><span class="chip chip--theme" data-themenote></span></p>
+        <h1 class="r" style="--d:70ms">Creative things<br>for a brighter<em>everyday.</em></h1>
+        <p class="lede r" style="--d:140ms">${esc(CFG.brand.blurb)}</p>
+        <div class="hero__cta r" style="--d:210ms">
+          <a class="btn btn--pay" href="#/shop">${ico('bolt')}Shop products</a>
+          <a class="btn btn--ghost" href="#/custom"><span data-spark>${I.spark}</span>Create something custom</a>
+        </div>
+        <dl class="hero__facts r" style="--d:280ms">
+          <div class="fact"><b class="num">${window.PRODUCTS.filter(p => !p.hidden).length}</b><span>things to print</span></div>
+          <div class="fact"><b class="num">0.05<span style="font-size:.6em">mm</span></b><span>finest layer</span></div>
+          <div class="fact"><b class="num">2-4</b><span>days to dispatch</span></div>
+          <div class="fact"><b>Your design</b><span>printed too</span></div>
+        </dl>
       </div>
+      ${printerBox()}
     </div>
   </section>
 
@@ -263,7 +267,7 @@ function home() {
     <div class="cats">${homeCats().map(catCard).join('')}</div>
   </section>
 
-  ${occasionBanner()}
+  ${occasionBanner()}`}
 
   ${CFG.rails.map(r => {
     const list = S.rail(r);
@@ -278,6 +282,8 @@ function home() {
                 : r.kind === 'recent' ? '' : `#/shop?tag=${r.badge || r.kind}`;
     return railBlock(title, note, list, href);
   }).join('')}
+
+  ${bright ? window.BRIGHT.make() : ''}
 
   <section class="band wrap" id="how">
     <div class="headrow"><div><p class="eyebrow r">How it's made</p>

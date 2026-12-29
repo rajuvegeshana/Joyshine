@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en" data-theme="clay">
+<html lang="en" data-theme="bright">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joyshine — Creative things for a brighter everyday</title>
 <meta name="description" content="Joyshine makes 3D-printed and handcrafted things for everyday life — puja accessories, lamps, desk pieces, kids' toys, keychains and custom prints. Order online.">
 <meta name="theme-color" content="#9b7bff">
-<link rel="icon" type="image/png" href="assets/img/brand/icon-64.png?v=202612290854">
-<link rel="apple-touch-icon" href="assets/img/brand/icon-180.png?v=202612290854">
+<link rel="icon" type="image/png" href="assets/img/brand/icon-64.png?v=202612291043">
+<link rel="apple-touch-icon" href="assets/img/brand/icon-180.png?v=202612291043">
 
 <meta property="og:title" content="Joyshine — Creative things for a brighter everyday">
 <meta property="og:description" content="Small things. Big joy. 3D-printed decor, puja accessories, gifts and custom prints, made to order in India.">
@@ -23,14 +23,15 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400&family=Michroma&family=Space+Grotesk:wght@300..700&family=Baloo+2:wght@500..800&family=Nunito:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400&family=Michroma&family=Space+Grotesk:wght@300..700&family=Baloo+2:wght@500..800&family=Nunito:wght@400..800&family=Outfit:wght@400..700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/css/base.css?v=202612290854">
-<link rel="stylesheet" href="assets/css/components.css?v=202612290854">
-<link rel="stylesheet" href="assets/css/shop.css?v=202612290854">
-<link rel="stylesheet" href="assets/css/rig.css?v=202612290854">
-<link rel="stylesheet" href="assets/css/character.css?v=202612290854">
-<link rel="stylesheet" href="assets/css/themes.css?v=202612290854">
+<link rel="stylesheet" href="assets/css/base.css?v=202612291043">
+<link rel="stylesheet" href="assets/css/components.css?v=202612291043">
+<link rel="stylesheet" href="assets/css/shop.css?v=202612291043">
+<link rel="stylesheet" href="assets/css/bright.css?v=202612291043">
+<link rel="stylesheet" href="assets/css/rig.css?v=202612291043">
+<link rel="stylesheet" href="assets/css/character.css?v=202612291043">
+<link rel="stylesheet" href="assets/css/themes.css?v=202612291043">
 </head>
 <body>
 
@@ -51,7 +52,7 @@
     <a class="logo" href="#/" aria-label="Joyshine home">
       <!-- the unicorn carries its own white edge, so the one file reads on
            light and dark themes alike -->
-      <img class="logo__mark" src="assets/img/brand/logo.svg?v=202612290854" width="42" height="42" alt="">
+      <img class="logo__mark" src="assets/img/brand/logo.svg?v=202612291043" width="42" height="42" alt="">
       <span class="logo__word">joy<span>shine</span></span>
     </a>
 
@@ -101,10 +102,15 @@
 <!-- ================= FOOTER ================= -->
 <footer class="foot">
   <div class="wrap">
+    <!-- the pieces marked foot--x belong to the Bright look and stay hidden in the others -->
+    <div class="foot__intro foot--x">
+      <p>Joyshine is a small 3D printing studio in Bangalore. We make lamps, desk pieces, puja accessories, keychains and gifts, and we print each one after you order it. Have your own idea? <a href="#/custom">Send it to us</a> and we will tell you what it costs.</p>
+      <button type="button" class="round" id="toTop" aria-label="Back to the top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+    </div>
     <div class="foot__grid">
       <div>
         <a class="logo" href="#/" style="margin-bottom:.8rem">
-          <img class="logo__mark" src="assets/img/brand/logo.svg?v=202612290854" width="42" height="42" alt="">
+          <img class="logo__mark" src="assets/img/brand/logo.svg?v=202612291043" width="42" height="42" alt="">
           <span class="logo__word">joy<span>shine</span></span>
         </a>
         <p class="quiet" style="font-size:.88rem;max-width:32ch">Small things. Big joy. Made to order, <span data-origin>in India</span>.</p>
@@ -125,7 +131,7 @@
         <a data-instagram href="https://www.instagram.com/joyshine3d" target="_blank" rel="noopener">@joyshine3d on Instagram</a>
         <a data-email href="mailto:joyshine.3d@gmail.com">joyshine.3d@gmail.com</a>
       </details>
-      <details class="foot__col" id="legalLinks" hidden><summary><h4>Policies</h4></summary>
+      <details class="foot__col" id="legalLinks" open hidden><summary><h4>Policies</h4></summary>
         <a href="#/shipping">Shipping</a>
         <a href="#/refunds">Refunds &amp; cancellation</a>
         <a href="#/terms">Terms of service</a>
@@ -133,9 +139,15 @@
         <a href="#/contact">Contact us</a>
       </details>
     </div>
+    <svg class="foot__word foot--x" viewBox="0 0 1000 300" aria-hidden="true"><text x="500" y="218" text-anchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs">joyshine</text></svg>
     <div class="foot__base">
       <span>© <span data-year>2026</span> <span data-brand>Joyshine</span>. Printed, not injection moulded.</span>
       <span><span id="payBy" hidden>Payments by Razorpay · </span><a class="foot__call" id="waCall" href="#"><b id="waNumber3" class="num"></b></a></span>
+      <span class="foot__social foot--x">
+        <a data-instahref href="https://www.instagram.com/joyshine3d" target="_blank" rel="noopener" aria-label="Joyshine on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor"/></svg></a>
+        <a id="footWa" href="https://wa.me/917337773186" target="_blank" rel="noopener" aria-label="Joyshine on WhatsApp"></a>
+        <a data-mailhref href="mailto:joyshine.3d@gmail.com" aria-label="Email Joyshine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/></svg></a>
+      </span>
     </div>
   </div>
 </footer>
@@ -220,27 +232,28 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="assets/js/config.js?v=202612290854"></script>
-<script src="assets/js/occasions.js?v=202612290854"></script>
-<script src="assets/js/products.js?v=202612290854"></script>
-<script src="assets/js/cloud.js?v=202612290854"></script>
-<script src="assets/js/settings.js?v=202612290854"></script>
-<script src="assets/js/account.js?v=202612290854"></script>
-<script src="assets/js/catalogue.js?v=202612290854"></script>
-<script src="assets/js/customise.js?v=202612290854"></script>
-<script src="assets/js/promo.js?v=202612290854"></script>
-<script src="assets/js/analytics.js?v=202612290854"></script>
-<script src="assets/js/legal.js?v=202612290854"></script>
-<script src="assets/js/marked.js?v=202612290854"></script>
-<script src="assets/js/store.js?v=202612290854"></script>
-<script src="assets/js/icons.js?v=202612290854"></script>
-<script src="assets/js/skin.js?v=202612290854"></script>
-<script src="assets/js/kit.js?v=202612290854"></script>
-<script src="assets/js/views.js?v=202612290854"></script>
-<script src="assets/js/hero3d.js?v=202612290854"></script>
-<script src="assets/js/fly.js?v=202612290854"></script>
-<script src="assets/js/app.js?v=202612290854"></script>
-<script src="assets/js/review.js?v=202612290854"></script>
-<script src="assets/js/rig.js?v=202612290854"></script>
+<script src="assets/js/config.js?v=202612291043"></script>
+<script src="assets/js/occasions.js?v=202612291043"></script>
+<script src="assets/js/products.js?v=202612291043"></script>
+<script src="assets/js/cloud.js?v=202612291043"></script>
+<script src="assets/js/settings.js?v=202612291043"></script>
+<script src="assets/js/account.js?v=202612291043"></script>
+<script src="assets/js/catalogue.js?v=202612291043"></script>
+<script src="assets/js/customise.js?v=202612291043"></script>
+<script src="assets/js/promo.js?v=202612291043"></script>
+<script src="assets/js/analytics.js?v=202612291043"></script>
+<script src="assets/js/legal.js?v=202612291043"></script>
+<script src="assets/js/marked.js?v=202612291043"></script>
+<script src="assets/js/store.js?v=202612291043"></script>
+<script src="assets/js/icons.js?v=202612291043"></script>
+<script src="assets/js/skin.js?v=202612291043"></script>
+<script src="assets/js/kit.js?v=202612291043"></script>
+<script src="assets/js/views.js?v=202612291043"></script>
+<script src="assets/js/hero3d.js?v=202612291043"></script>
+<script src="assets/js/bright.js?v=202612291043"></script>
+<script src="assets/js/fly.js?v=202612291043"></script>
+<script src="assets/js/app.js?v=202612291043"></script>
+<script src="assets/js/review.js?v=202612291043"></script>
+<script src="assets/js/rig.js?v=202612291043"></script>
 </body>
 </html>
