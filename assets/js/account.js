@@ -119,7 +119,7 @@ async function token() {
 
 async function signOut() {
   const t = session?.access_token;
-  keep(null);
+  keep(null); saved = null;
   if (t) fetch(`${base()}/auth/v1/logout?scope=local`, { method: 'POST', headers: head(t) }).catch(() => {});
 }
 
@@ -134,5 +134,40 @@ async function orders() {
   return r.json();
 }
 
-return { on, by, user, signIn, sendCode, useCode, finish, signOut, token, orders };
+/* ---- name and saved addresses ------------------------------
+   Kept with the account rather than the browser, so they are there
+   on the customer's next phone. Held here once read, because the
+   order form asks for them every time it opens.
+   Who may read a row is decided by schema-13-customers.sql. */
+let saved = null, savedFor = '';
+const clean = row => ({ name: row?.name || user()?.name || '',
+                        addresses: Array.isArray(row?.addresses) ? row.addresses.slice(0, 2) : [] });
+
+async function profile(fresh = false) {
+  const t = await token();
+  if (!t) return null;
+  const id = user().id;
+  if (!fresh && saved && savedFor === id) return saved;
+  const r = await fetch(`${base()}/rest/v1/customers?select=name,addresses&user_id=eq.${id}`,
+    { headers: head(t), cache: 'no-store' });
+  if (!r.ok) throw Object.assign(new Error('customers ' + r.status), { missing: r.status === 404 });
+  saved = clean((await r.json())[0]); savedFor = id;
+  return saved;
+}
+
+/* `change` is given the newest copy, so an address added on another
+   phone a minute ago is not wiped out by an older page. */
+async function saveProfile(change) {
+  const now = await profile(true);
+  if (!now) return null;
+  const next = change({ name: now.name, addresses: [...now.addresses] });
+  const r = await fetch(`${base()}/rest/v1/customers?on_conflict=user_id&select=name,addresses`, { method: 'POST',
+    headers: { ...head(await token()), Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({ user_id: user().id, name: next.name, addresses: next.addresses }) });
+  if (!r.ok) throw new Error('customers ' + r.status);
+  saved = clean((await r.json())[0]); savedFor = user().id;
+  return saved;
+}
+
+return { on, by, user, signIn, sendCode, useCode, finish, signOut, token, orders, profile, saveProfile };
 })();

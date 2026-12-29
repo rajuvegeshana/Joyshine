@@ -61,15 +61,16 @@
 
 /* ===== CART BUTTON ======================================== */
 .cartbtn { position: relative; }
-.cartbtn b {
+.btn.cartbtn { overflow: visible; }   /* .btn clips its text, which also cut the number in half */
+.cartbtn b, .tab__pip b {
   position: absolute; top: -7px; right: -7px; min-width: 21px; height: 21px;
   display: grid; place-items: center; padding: 0 5px;
   border-radius: 11px; background: var(--accent); color: var(--accent-ink);
   font-size: .7rem; font-family: var(--font-display);
   transform: scale(0); transition: transform .3s var(--ease);
 }
-.cartbtn b.on { transform: scale(1); }
-.cartbtn b.pop { animation: pop .45s var(--ease); }
+.cartbtn b.on, .tab__pip b.on { transform: scale(1); }
+.cartbtn b.pop, .tab__pip b.pop { animation: pop .45s var(--ease); }
 @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.45)} 100%{transform:scale(1)} }
 
 /* ===== FILTER CHIPS ======================================= */
@@ -236,6 +237,7 @@ html, body { overflow-x: clip; }
 .line { display: grid; grid-template-columns: 62px 1fr auto; gap: .9rem; align-items: center; padding: .85rem 0; border-bottom: var(--border-w) dashed var(--line); }
 .line__art { width: 62px; height: 62px; border-radius: var(--r-s); background: var(--stage); display: grid; place-items: center; overflow: hidden; }
 .line__art svg { width: 80%; height: 80%; overflow: visible; }
+.line__art img { width: 100%; height: 100%; object-fit: cover; }
 .line h4 { font-family: var(--font-body); font-weight: 650; font-size: .92rem; line-height: 1.25; }
 .line small { color: var(--ink-quiet); font-size: .76rem; }
 .line__right { text-align: right; display: flex; flex-direction: column; gap: .4rem; align-items: flex-end; }

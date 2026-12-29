@@ -103,7 +103,8 @@ function ripple(target) {
 const busy = new WeakSet();
 
 function toCart(source, onLand) {
-  const target = document.getElementById('openCart');
+  /* the header cart on a computer, the bottom bar cart on a phone */
+  const target = [...document.querySelectorAll('[data-opencart]')].find(b => b.offsetWidth);
   if (!source || !target) { onLand?.(); return; }
 
   const from = source.getBoundingClientRect();

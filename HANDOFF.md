@@ -157,6 +157,10 @@ fixed list of types. Worth watching if it is ever abused.
    named `resend_orders`; without it orders are saved and nothing is sent. It stops at 15
    orders an hour or 50 a day, so a flood cannot use up the sign-in codes' allowance
 
+13. `schema-13-customers.sql` — a signed-in customer's name and up to two saved addresses.
+   **Run on 29 December 2026.** Without it, the profile page shows orders only. Nobody but the customer
+   can read a row, the owner's sign-in included
+
 They are all safe to re-run. The panel checks which are in place: **Publish →
 Database setup → Check which are in place.**
 

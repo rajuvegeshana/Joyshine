@@ -57,6 +57,8 @@ const privacy = () => page('Privacy Policy',
 
     ['What we collect when you order',
       `When you place an order or send a custom print request, we record what you told us: your name, phone number, email if you gave one, delivery address, the items, and any note you added. We need this to make the thing and get it to you.`,
+      ...(window.JOYSHINE.accounts?.email || window.JOYSHINE.accounts?.google
+        ? [`If you sign in, you can also save your name and up to two delivery addresses, each with the name and phone number to deliver to. We keep them only so you do not have to type them again. You can change or delete them on your profile page at any time.`] : []),
       `Orders placed through WhatsApp also exist in your WhatsApp conversation with us, which is governed by WhatsApp's own privacy policy, not ours.`],
 
     ['What we collect when you just look around',
@@ -67,7 +69,7 @@ const privacy = () => page('Privacy Policy',
       `Your basket, your wishlist, the products you recently viewed, the theme you picked and the delivery address you last typed are kept in your browser's local storage. They never reach us. Clearing your browser data removes them.`],
 
     ['Who else sees your data',
-      `<strong>Supabase</strong> hosts our database and stores orders, requests and reviews. <strong>GitHub Pages</strong> serves the website itself. <strong>Razorpay</strong> handles card and UPI payments — we never see or store your card details. ${window.JOYSHINE.accounts?.email ? 'If you sign in with an email code, we keep your email address with your orders until you ask us to delete the account, and an email delivery service receives the address so it can send the code. ' : ''}${window.JOYSHINE.accounts?.google ? 'If you sign in with <strong>Google</strong>, it confirms who you are and gives us your name and email address; we keep them with your orders until you ask us to delete the account. ' : ''}<strong>Google Analytics</strong>, only if you agreed. <strong>WhatsApp</strong>, if you order that way. Our courier partner receives your name, address and phone so they can deliver.`,
+      `<strong>Supabase</strong> hosts our database and stores orders, requests, reviews, and any name and addresses you save to your profile. <strong>GitHub Pages</strong> serves the website itself. <strong>Razorpay</strong> handles card and UPI payments — we never see or store your card details. ${window.JOYSHINE.accounts?.email ? 'If you sign in with an email code, we keep your email address with your orders until you ask us to delete the account, and an email delivery service receives the address so it can send the code. ' : ''}${window.JOYSHINE.accounts?.google ? 'If you sign in with <strong>Google</strong>, it confirms who you are and gives us your name and email address; we keep them with your orders until you ask us to delete the account. ' : ''}<strong>Google Analytics</strong>, only if you agreed. <strong>WhatsApp</strong>, if you order that way. Our courier partner receives your name, address and phone so they can deliver.`,
       `We do not sell your data, and we do not share it with anyone for advertising.`],
 
     ['How long we keep it',

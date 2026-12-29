@@ -785,15 +785,81 @@ function signBox(s = {}) {
   return `<div class="signbox">${email}${google}</div>`;
 }
 
+/* the lines of an address, as they would be written on a parcel */
+const addrText = a => [[a.flat, a.bldg, a.floor && a.floor + ' floor'].filter(Boolean).join(', '),
+  [a.addr, a.area].filter(Boolean).join(', '), a.mark && 'Landmark: ' + a.mark,
+  [a.city, a.pin].filter(Boolean).join(' '), a.state].filter(Boolean);
+
+/* `edit` is '' to read, 'name', 'new', or the id of an address */
+function profileBox(p, edit = '') {
+  const field = (id, label, val, more = '', req = false) =>
+    `<label class="field"><span>${label}${req ? ' <i>*</i>' : ''}</span><input id="${id}" type="text" value="${esc(val || '')}" ${more}><u></u></label>`;
+  const a = edit === 'new' ? { name: p.name } : p.addresses.find(x => x.id === edit);
+  const names = ['Home', 'Work', 'Other'];
+  const label = a?.label || names.find(n => !p.addresses.some(x => x.label === n)) || 'Other';
+
+  return `
+    ${edit === 'name' ? `<form class="order" id="nameForm" novalidate>
+        ${field('a_myname', 'Your name', p.name, 'maxlength="80" autocomplete="name"', true)}
+        <div class="you__acts"><button class="btn btn--pay btn--sm" type="submit">Save name</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-you="">Cancel</button></div>
+      </form>`
+    : `<article class="order"><header><div><span class="quiet">Name</span><b>${esc(p.name) || 'Not added yet'}</b></div>
+        <button class="linky" type="button" data-you="name">${p.name ? 'Change' : 'Add'} name</button></header></article>`}
+
+    <h3 class="you__h">Saved addresses</h3>
+    ${a ? `<form class="order" id="addrForm" novalidate>
+        <div class="segs segs--3">${names.map(n => `<input type="radio" name="a_label" id="a_l${n}" value="${n}"${n === label ? ' checked' : ''}><label for="a_l${n}">${n}</label>`).join('')}</div>
+        <div class="row2">
+          ${field('a_name', 'Name', a.name, 'maxlength="80" autocomplete="name" placeholder="Who receives it"', true)}
+          ${field('a_phone', 'Mobile', a.phone, 'maxlength="16" inputmode="tel" autocomplete="tel" placeholder="98765 43210"', true)}
+        </div>
+        <div class="row2">
+          ${field('a_pin', 'PIN code', a.pin, 'maxlength="6" inputmode="numeric" autocomplete="postal-code" placeholder="560001"', true)}
+          ${field('a_area', 'Area / locality', a.area, 'maxlength="80" list="a_areas" autocomplete="off"')}
+        </div>
+        <datalist id="a_areas"></datalist>
+        <div class="row2">
+          ${field('a_city', 'City / district', a.city, 'maxlength="60" autocomplete="address-level2"', true)}
+          ${field('a_state', 'State', a.state, 'maxlength="60" autocomplete="address-level1"', true)}
+        </div>
+        <div class="row3">
+          ${field('a_flat', 'Flat / house no.', a.flat, 'maxlength="40"', true)}
+          ${field('a_bldg', 'Building', a.bldg, 'maxlength="80"')}
+          ${field('a_floor', 'Floor', a.floor, 'maxlength="20"')}
+        </div>
+        ${field('a_addr', 'Street / road', a.addr, 'maxlength="200" autocomplete="street-address"', true)}
+        ${field('a_mark', 'Landmark', a.mark, 'maxlength="120"')}
+        <div class="you__acts"><button class="btn btn--pay btn--sm" type="submit">Save address</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-you="">Cancel</button></div>
+      </form>`
+    : `<div class="you__addrs">${p.addresses.map(x => `<article class="order">
+          <header><b>${esc(x.label)}</b></header>
+          <address>${[x.name, ...addrText(x), x.phone].filter(Boolean).map(esc).join('<br>')}</address>
+          <div class="you__acts"><button class="linky" type="button" data-you="${esc(x.id)}" aria-label="Edit ${esc(x.label)} address">Edit</button>
+            <button class="linky" type="button" data-rmaddr="${esc(x.id)}" aria-label="Delete ${esc(x.label)} address">Delete</button></div>
+        </article>`).join('')}</div>
+      ${p.addresses.length ? '' : '<p class="quiet">Save an address here and pick it with one tap when you order.</p>'}
+      ${p.addresses.length < 2 ? `<button class="btn btn--ghost btn--sm you__add" type="button" data-you="new">Add ${p.addresses.length ? 'another' : 'an'} address</button>`
+        : '<p class="quiet">You can save two addresses. Delete one to add another.</p>'}`}`;
+}
+
+/* one tap in the order form instead of typing it all again */
+const savedPicks = (list, on) => `<span class="saved__h">Deliver to</span>${list.map(a =>
+  `<button class="saved__b" type="button" data-useaddr="${esc(a.id)}" aria-pressed="${a.id === on}">
+     <b>${esc(a.label)}</b><small>${esc([a.flat, a.bldg, a.addr, a.city].filter(Boolean).join(', '))}</small></button>`).join('')}`;
+
 function account(sign) {
   const u = window.ACCOUNT.user();
   return `<section class="band band--tight wrap">
-    <div class="headrow"><div><p class="eyebrow r">Your account</p><h2 class="r" style="--d:60ms">Your orders</h2>
+    <div class="headrow"><div><p class="eyebrow r">Your account</p><h2 class="r" style="--d:60ms">Your profile</h2>
       ${u ? `<p class="quiet">Signed in as ${esc(u.email)}</p>` : ''}</div>
       ${u ? '<button class="btn btn--ghost btn--sm" id="acSignOut">Sign out</button>' : ''}</div>
-    ${u ? '<div id="acOrders" class="orders" aria-live="polite"><p class="quiet">Looking up your orders…</p></div>'
-      : `<div class="empty"><span data-spark>${I.user}</span><h4>Sign in to follow your orders</h4>
-         <p>See what is printing, what has shipped, and everything you have ordered before.</p>
+    ${u ? `<div id="acYou" class="you"></div>
+      <h3 class="you__h">Your orders</h3>
+      <div id="acOrders" class="orders" aria-live="polite"><p class="quiet">Looking up your orders…</p></div>`
+      : `<div class="empty"><span data-spark>${I.user}</span><h4>Sign in to your profile</h4>
+         <p>Follow your orders, and save your address so you only type it once.</p>
          <div data-signplace>${signBox(sign)}</div>
          <p class="quiet" style="margin-top:1.2rem">Orders placed while signed in appear here. For anything earlier, ask us on WhatsApp.</p></div>`}
   </section>`;
@@ -1048,7 +1114,7 @@ function missingProduct() {
   </div>` : '');
 }
 
-return { account, signBox, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
+return { profileBox, savedPicks, account, signBox, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
          reviewBlock, reviewsFor, reviewOne, stars, socialLine, soldCount, pinnedReviews,
          home, shop, product, custom, wishlist, faq, about, engineering,
          searchPage, noResults, notFound, errorPage, missingProduct, lostUnicorn };

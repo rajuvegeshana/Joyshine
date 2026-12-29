@@ -122,7 +122,7 @@ function render() {
       html = V.engineering();
       title = CFG.engineering.name + ' · ' + CFG.brand.name; break;
     case 'account':  if (!window.ACCOUNT.on()) { html = V.notFound(); break; }
-                     html = V.account(sign); title = 'Your orders · ' + title; break;
+                     html = V.account(sign); title = 'Your profile · ' + title; break;
     case 'faq':      html = V.faq(); title = 'FAQ · ' + title; break;
     case 'privacy':  html = LEGAL.privacy();  title = 'Privacy · ' + CFG.brand.name; break;
     case 'terms':    html = LEGAL.terms();    title = 'Terms · ' + CFG.brand.name; break;
@@ -148,7 +148,7 @@ function render() {
   reveals(view); sparkles();
   const track = $('#stripTrack'); if (track) track.innerHTML += track.innerHTML;
   if (seg[0] === 'custom') setupCustom(q);
-  if ($('#acOrders')) paintOrders();
+  if ($('#acOrders')) { paintOrders(); youEdit = ''; paintYou(); }
   if (pdp) syncPdp();
   markNav();
   GA.page(parse().path, title);
@@ -439,17 +439,21 @@ function pdpNeedsNote() {
 
 /* ===== CART =============================================== */
 function badge(pop = true) {
-  const b = $('#cartCount'), n = S.totals(S.cart).count;
-  b.textContent = n; b.classList.toggle('on', n > 0);
-  if (pop) { b.classList.remove('pop'); void b.offsetWidth; if (n) b.classList.add('pop'); }
+  const n = S.totals(S.cart).count;
+  /* the cart sits in the header on a computer and in the bottom bar on a
+     phone, so both numbers are kept in step */
+  $$('[data-cartcount]').forEach(b => {
+    b.textContent = n; b.classList.toggle('on', n > 0);
+    if (pop) { b.classList.remove('pop'); void b.offsetWidth; if (n) b.classList.add('pop'); }
+  });
   const w = $('#wishCount'), m = S.wish.length;
   w.textContent = m; w.classList.toggle('on', m > 0);
 }
 
 function lineHTML(it, i, later) {
-  const p = S.byId(it.id), l = S.lineTotal(it), hex = S.colourHex(p, it.v);
+  const p = S.byId(it.id), l = S.lineTotal(it);
   return `<div class="line">
-    <a class="line__art" href="#/p/${p.id}"><svg viewBox="0 0 200 200"${hex ? ` style="--art-1:${hex}"` : ''}>${p.art}</svg></a>
+    <a class="line__art" href="#/p/${p.id}">${picOf(it)}</a>
     <div>
       <h4><a href="#/p/${p.id}">${esc(p.name)}</a></h4>
       <small>${esc(S.variantText(p, it.v)) || esc(p.specs.Material)}</small>
@@ -491,7 +495,7 @@ function paintCart(pop = true) {
   body.innerHTML = S.cart.map((it, i) => lineHTML(it, i)).join('') + laterHTML +
     (suggest.length ? `<h4 class="panel__sub">You may also like</h4>
       <div class="minis">${suggest.map(p => `<a class="mini" href="#/p/${p.id}" data-close>
-        <span class="mini__a"><svg viewBox="0 0 200 200">${p.art}</svg></span>
+        <span class="mini__a">${picOf({ id: p.id })}</span>
         <span class="mini__t">${esc(p.name)}<b class="num">${money(p.price)}</b></span></a>`).join('')}</div>` : '');
 
   const t = S.totals(S.cart);
@@ -580,6 +584,7 @@ function openSearch() {
 function paintSearch(q) {
   const box = $('#searchBody');
   if (!q.trim()) {
+    const hot = S.rail({ kind: 'trending' }).slice(0, 6);
     box.innerHTML = `
       ${S.seen.length ? `<div class="sgroup"><h4>Recent</h4><div class="chips">
         ${S.seen.map(t => `<button class="chip" data-q="${esc(t)}">${esc(t)}</button>`).join('')}
@@ -588,10 +593,10 @@ function paintSearch(q) {
         ${S.POPULAR.map(t => `<button class="chip" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
       <div class="sgroup"><h4>Categories</h4><div class="chips">
         ${window.CATEGORIES.map(c => `<a class="chip" href="#/c/${c.id}" data-close>${esc(c.name)}</a>`).join('')}</div></div>
-      <div class="sgroup"><h4>Trending now</h4><div class="minis">
-        ${S.rail({ kind: 'trending' }).slice(0, 6).map(p => `<a class="mini" href="#/p/${p.id}" data-close>
-          <span class="mini__a"><svg viewBox="0 0 200 200">${p.art}</svg></span>
-          <span class="mini__t">${esc(p.name)}<b class="num">${money(p.price)}</b></span></a>`).join('')}</div></div>`;
+      ${hot.length ? `<div class="sgroup"><h4>Trending now</h4><div class="minis">
+        ${hot.map(p => `<a class="mini" href="#/p/${p.id}" data-close>
+          <span class="mini__a">${picOf({ id: p.id })}</span>
+          <span class="mini__t">${esc(p.name)}<b class="num">${money(p.price)}</b></span></a>`).join('')}</div></div>` : ''}`;
     return;
   }
   const res = S.search(q);
@@ -602,7 +607,7 @@ function paintSearch(q) {
       ${cats.map(c => `<a class="chip" href="#/c/${c}" data-close>${esc(S.catName(c))}</a>`).join('')}</div></div>` : ''}
     <div class="sgroup"><h4>${res.length} product${res.length === 1 ? '' : 's'}</h4>
       <div class="minis minis--lg">${res.slice(0, 10).map(p => `<a class="mini" href="#/p/${p.id}" data-close>
-        <span class="mini__a"><svg viewBox="0 0 200 200">${p.art}</svg></span>
+        <span class="mini__a">${picOf({ id: p.id })}</span>
         <span class="mini__t">${esc(p.name)}<i>${esc(S.catName(p.cat))}</i><b class="num">${p.quote ? 'Quoted' : money(p.price)}</b></span></a>`).join('')}</div>
       ${res.length > 10 ? `<button class="btn btn--ghost btn--sm" data-goq="${esc(q)}" style="margin-top:1rem">See all ${res.length} results</button>` : ''}
     </div>`;
@@ -632,8 +637,137 @@ async function paintOrders() {
   const box = $('#acOrders'); if (box) box.innerHTML = html;
 }
 
+/* ---- name and saved addresses, on the profile page ---- */
+let youEdit = '';
+
+async function paintYou(focus = false) {
+  let html = '';
+  try {
+    const p = await window.ACCOUNT.profile();
+    if (!p) return;                       // paintOrders sees the same lapsed session and asks
+    html = V.profileBox(p, youEdit);
+  } catch (e) {
+    /* until schema-13 has been run there is nowhere to save, so offer nothing */
+    html = e.missing ? '' : `<p class="quiet">Could not load your saved details. Your orders are below.
+      <button class="linky" type="button" data-you="">Try again</button></p>`;
+  }
+  const box = $('#acYou'); if (!box) return;
+  box.innerHTML = html;
+  if (youEdit && focus) box.querySelector('form input[type=text]')?.focus();
+  if (!youEdit && focus) box.querySelector('.you__add, [data-you]')?.focus({ preventScroll: true });
+  if ($('#a_pin')?.value) addrPin(false);
+}
+
+/* fills the city and state from the PIN, as the order form does.
+   `fill` is false when an address is only being opened: what the
+   customer saved is theirs, even where India Post words it differently. */
+async function addrPin(fill = true) {
+  const pin = $('#a_pin').value.trim();
+  if (!/^[1-9]\d{5}$/.test(pin)) return null;
+  let offices;
+  try { offices = await pinOffices(pin); } catch { return true; }     // offline: take their word for it
+  if ($('#a_pin')?.value.trim() !== pin) return null;
+  if (!offices?.length) return false;
+  $('#a_areas').innerHTML = offices.map(o => `<option value="${esc(o.Name)}"></option>`).join('');
+  if (fill) {
+    $('#a_city').value = offices[0].District || ''; $('#a_state').value = offices[0].State || '';
+    ['a_city', 'a_state'].forEach(id => fieldSay(id, true));
+  }
+  return true;
+}
+
+function fieldSay(id, res) {
+  const el = $('#' + id); if (!el) return;
+  el.setAttribute('aria-invalid', String(res !== true));
+  el.parentElement.querySelector('u').textContent = res === true ? '' : res;
+}
+
+async function saveYou(form, change, done) {
+  const btn = form.querySelector('[type=submit]'), was = btn.textContent;
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    if (!await window.ACCOUNT.saveProfile(change)) { toast('Please sign in again', I.info); return render(); }
+    youEdit = ''; await paintYou(true); toast(done);
+  } catch {
+    /* what they typed stays in the form */
+    btn.disabled = false; btn.textContent = was;
+    toast('Could not save that. Check your connection and try again.', I.info);
+  }
+}
+
+function saveName(form) {
+  const name = $('#a_myname').value.trim(), ok = ORULES.f_name(name);
+  if (ok !== true) { fieldSay('a_myname', 'Your name, please'); return $('#a_myname').focus(); }
+  return saveYou(form, p => ({ ...p, name }), 'Name saved');
+}
+
+async function saveAddress(form) {
+  const a = { label: (form.querySelector('[name=a_label]:checked') || {}).value || 'Home' };
+  ['name', 'phone', 'pin', 'area', 'city', 'state', 'flat', 'bldg', 'floor', 'addr', 'mark']
+    .forEach(k => { a[k] = $('#a_' + k).value.trim(); });
+  let bad = '';
+  const check = (k, res) => { fieldSay('a_' + k, res); if (res !== true && !bad) bad = 'a_' + k; };
+  check('name', ORULES.f_name(a.name)); check('phone', ORULES.f_phone(a.phone));
+  check('pin', /^[1-9]\d{5}$/.test(a.pin) || 'A real 6-digit Indian PIN code');
+  ['city', 'state', 'flat', 'addr'].forEach(k => check(k, ORULES['f_' + k](a[k])));
+  if (bad) return $('#' + bad).focus();
+  if (await addrPin(false) === false) { fieldSay('a_pin', 'No such PIN code in India'); return $('#a_pin').focus(); }
+
+  const id = youEdit;
+  return saveYou(form, p => {
+    const at = p.addresses.findIndex(x => x.id === id);
+    if (at >= 0) p.addresses[at] = { ...a, id };
+    else p.addresses = [...p.addresses, { ...a, id: Date.now().toString(36) }].slice(0, 2);
+    return p;
+  }, 'Address saved');
+}
+
+async function removeAddress(btn) {
+  /* asked once more in place, because there is no way to get it back */
+  if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Tap again to delete'; return; }
+  btn.disabled = true;
+  try {
+    await window.ACCOUNT.saveProfile(p => ({ ...p, addresses: p.addresses.filter(x => x.id !== btn.dataset.rmaddr) }));
+    await paintYou(true); toast('Address deleted');
+  } catch { btn.disabled = false; toast('Could not delete that. Check your connection and try again.', I.info); }
+}
+
+/* ---- the same addresses, offered in the order form ---- */
+async function offerSaved() {
+  const box = $('#waSaved'); box.hidden = true; box.innerHTML = '';
+  let p = null;
+  try { p = await window.ACCOUNT.profile(); } catch {}      // ordering never waits on this
+  if (!p) return;
+  if (p.name && !$('#f_name').value) { $('#f_name').value = p.name; validateOrder(false); buildOrderPreview(); }
+  if (!p.addresses.length) return;
+  const now = F(), same = p.addresses.find(a => a.pin === now.pin && a.flat === now.flat && a.addr === now.addr);
+  box.innerHTML = V.savedPicks(p.addresses, same?.id); box.hidden = now.mode !== 'Delivery';
+  if (!now.pin && !now.addr) useAddress(p.addresses[0].id);
+}
+
+async function useAddress(id) {
+  const a = (await window.ACCOUNT.profile().catch(() => null))?.addresses.find(x => x.id === id);
+  if (!a) return;
+  $$('[data-useaddr]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.useaddr === id)));
+  const fill = () => ['name', 'phone', 'pin', 'city', 'state', 'flat', 'bldg', 'floor', 'addr', 'mark']
+    .forEach(k => { $('#f_' + k).value = a[k] || ''; });
+  fill();
+  pinOk = ''; pinBad = '';
+  await lookupPin(a.pin);
+  /* a second address may have been tapped while the PIN was being checked */
+  if ($(`[data-useaddr="${CSS.escape(id)}"]`)?.getAttribute('aria-pressed') !== 'true') return;
+  fill();                                 // the lookup writes its own idea of the city
+  const area = $('#f_area');
+  if (a.area) {
+    if (![...area.options].some(o => o.value === a.area)) area.add(new Option(a.area, a.area));
+    area.disabled = false; area.value = a.area;
+  }
+  validateOrder(false); buildOrderPreview();
+}
+
 function showAccount() {
-  const link = $('#acctLink'); if (link) link.hidden = !window.ACCOUNT.on();
+  $$('[data-acct]').forEach(a => { a.hidden = !window.ACCOUNT.on(); });
 }
 
 /* leaves for Google and comes back to this same page, so what has
@@ -724,10 +858,17 @@ function waWho() {
     : `<details${sign.sent ? ' open' : ''}><summary>Sign in first if you want to track this order here</summary>
        <div data-signplace>${V.signBox(sign)}</div></details>`;
   if (u) { if (!$('#f_name').value) $('#f_name').value = u.name; if (!$('#f_email').value) $('#f_email').value = u.email; }
+  offerSaved();
 }
 
 function waTotal() {
   const t = S.totals(waItems);
+  $('#waLines').innerHTML = waItems.map(it => {
+    const p = S.byId(it.id), v = S.variantText(p, it.v);
+    return `<div class="waline"><span class="line__art">${picOf(it)}</span>
+      <span class="waline__t"><b>${esc(p.name)}</b><small>${v ? esc(v) + ' · ' : ''}Quantity ${it.qty}</small></span>
+      <b class="num">${money(S.lineTotal(it).net)}</b></div>`;
+  }).join('');
   $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${money(t.grand)}`;
   $('#paySend').innerHTML = `${I.bolt}Pay ${money(t.grand)}`;
   $('#waSend').innerHTML = onSite ? `${I.check}Place order for ${money(t.grand)}` : `${I.wa}Open WhatsApp with this order`;
@@ -770,18 +911,24 @@ const ORULES = {
 let pinOk = '', pinBad = '', pinBusy = '';
 const PIN_CACHE = new Map();
 
+/* the post offices at a PIN, or null if there is no such PIN */
+async function pinOffices(pin) {
+  if (PIN_CACHE.has(pin)) return PIN_CACHE.get(pin);
+  const r = await fetch('https://api.postalpincode.in/pincode/' + pin, { cache: 'force-cache' });
+  const j = await r.json();
+  const rec = Array.isArray(j) ? j[0] : null;
+  const offices = (rec && rec.Status === 'Success' && rec.PostOffice) || null;
+  PIN_CACHE.set(pin, offices);
+  return offices;
+}
+
 async function lookupPin(pin) {
   if (!/^[1-9]\d{5}$/.test(pin) || pinBusy === pin) return;
   if (PIN_CACHE.has(pin)) return usePin(pin, PIN_CACHE.get(pin));
   pinBusy = pin;
   say('Checking ' + pin + '…');
   try {
-    const r = await fetch('https://api.postalpincode.in/pincode/' + pin, { cache: 'force-cache' });
-    const j = await r.json();
-    const rec = Array.isArray(j) ? j[0] : null;
-    const offices = (rec && rec.Status === 'Success' && rec.PostOffice) || null;
-    PIN_CACHE.set(pin, offices);
-    usePin(pin, offices);
+    usePin(pin, await pinOffices(pin));
   } catch {
     /* offline or blocked: do not hold the customer hostage to a lookup */
     pinOk = pin; say('Could not check that PIN code just now — carry on.', 'warn');
@@ -1166,8 +1313,9 @@ function bought(items, t, ref, how) {
 }
 /* the photo of the choice they made, or the drawing if it has none */
 function picOf(it) {
-  const p = S.byId(it.id), src = S.variantPhoto(p, it.v);
-  return src ? `<img src="${esc(src)}" alt="">` : `<svg viewBox="0 0 200 200" aria-hidden="true">${p.art}</svg>`;
+  const p = S.byId(it.id), src = S.variantPhoto(p, it.v), hex = S.colourHex(p, it.v);
+  return src ? `<img src="${esc(src)}" alt="" decoding="async">`
+    : `<svg viewBox="0 0 200 200" aria-hidden="true"${hex ? ` style="--art-1:${hex}"` : ''}>${p.art}</svg>`;
 }
 
 /* What was ordered, where it goes, what happens next and who to ask. A
@@ -1378,7 +1526,7 @@ async function boot() {
 
     const sw = t.closest('.themer button'); if (sw) return setTheme(sw.dataset.set, true);
     if (t.closest('#openSearch') || t.closest('[data-opensearch]')) { e.preventDefault(); return openSearch(); }
-    if (t.closest('#openCart')) {
+    if (t.closest('[data-opencart]')) {
       e.preventDefault(); openPanel('#cartPanel');
       /* offline is fine here: it is checked again before ordering */
       window.PROMO.recheck().then(why => { if (why) { codeNote = why; paintCart(false); } }).catch(() => {});
@@ -1483,6 +1631,9 @@ async function boot() {
     }
     if (t.closest('#acSignOut')) { window.ACCOUNT.signOut(); render(); toast('Signed out'); return; }
     if (t.closest('#acRetry')) return paintOrders();
+    const ye = t.closest('[data-you]'); if (ye) { youEdit = ye.dataset.you; return paintYou(true); }
+    const ra = t.closest('[data-rmaddr]'); if (ra) return removeAddress(ra);
+    const ua = t.closest('[data-useaddr]'); if (ua) return useAddress(ua.dataset.useaddr);
     const ao = t.closest('[data-askorder]'); if (ao) return openWhatsApp(`Hi ${CFG.brand.name}! I have a question about my order ${ao.dataset.askorder}.`);
     if (t.closest('#f_locate')) return locateMe();
     if (t.closest('#dropCode')) { window.PROMO.clear(); codeNote = ''; paintCart(); toast('Code removed'); return; }
@@ -1501,9 +1652,16 @@ async function boot() {
     if (t.closest('#waForm')) {
       t.dataset.touched = '1';
       if (t.id === 'f_pin') { pinOk = ''; pinBad = ''; lookupPin(t.value.trim()); }
+      /* once changed by hand it is no longer the saved address */
+      if (t.closest('#addrBlock')) $$('[data-useaddr]').forEach(b => b.setAttribute('aria-pressed', 'false'));
       validateOrder(false); buildOrderPreview(); return;
     }
     if (t.closest('#customForm')) { t.removeAttribute('aria-invalid'); buildCustomPreview(); return; }
+    if (t.closest('#acYou')) {
+      t.removeAttribute('aria-invalid');
+      if (t.id === 'a_pin') addrPin().then(ok => { if (ok === false) fieldSay('a_pin', 'No such PIN code in India'); });
+      return;
+    }
     if (t.id === 'pdpNote') { t.removeAttribute('aria-invalid'); t.parentElement.querySelector('u').textContent = ''; return; }
   });
 
@@ -1521,6 +1679,7 @@ async function boot() {
     if (e.target.name === 'mode') {
       const del = e.target.value === 'Delivery';
       $('#addrBlock').hidden = !del;
+      $('#waSaved').hidden = !del || !$('#waSaved').innerHTML;
       ['f_pin', 'f_flat', 'f_addr', 'f_city', 'f_state'].forEach(id => $('#' + id).disabled = !del);
       validateOrder(false); buildOrderPreview();
     }
@@ -1532,6 +1691,8 @@ async function boot() {
     if (e.target.id === 'customForm') sendCustom();
     if (e.target.id === 'searchForm') goSearch($('#q').value);
     if (e.target.id === 'codeForm') applyCode();
+    if (e.target.id === 'nameForm') saveName(e.target);
+    if (e.target.id === 'addrForm') saveAddress(e.target);
   });
 
   addEventListener('keydown', e => {

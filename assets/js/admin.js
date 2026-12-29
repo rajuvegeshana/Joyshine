@@ -1008,6 +1008,7 @@ document.addEventListener('click', e => {
       probe('products', 'products?select=id&limit=1', 'schema-2-catalogue.sql'),
       probe('offers', 'offers?select=code&limit=1', 'schema-9-offers.sql'),
       probe('accounts and payments', 'owners?select=user_id&limit=1', 'schema-10-accounts.sql'),
+      probe('saved names and addresses', 'customers?select=user_id&limit=1', 'schema-13-customers.sql'),
       probe('product_sales', 'product_sales?select=product_id&limit=1', 'schema-5-reviews-sales.sql'),
       probe('reviews.pinned', 'reviews?select=pinned&limit=1', 'schema-5-reviews-sales.sql'),
     ]).then(async rows => {
