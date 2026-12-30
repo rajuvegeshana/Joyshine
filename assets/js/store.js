@@ -308,6 +308,14 @@ function shipWords() {
            limit: kg ? ` Free orders heavier than ${kg} pay only for the extra weight.` : '' };
 }
 
+/* Said before checkout, so the amount added there is never a surprise.
+   There is no payment page to point at until online payment is on. */
+function shipNote() {
+  const s = CFG.shipping, f = (s.zones || []).map(z => +z.first || 0);
+  if (!s.byPin || !f.length) return '';
+  return `Shipping is calculated from your PIN code ${canPay() ? 'on the payment page' : 'when you place the order, before you pay anything'}. It is ${money(Math.min(...f))} to ${money(Math.max(...f))} for most parcels, and free above ${money(s.freeAbove)}.`;
+}
+
 /* `to` is where it goes: { mode, pin }. Left out, it is a delivery to a
    place we do not know yet. */
 function totals(items, to) {
@@ -392,7 +400,7 @@ return {
   variantEntry, variantPrice, variantStatus, variantProcessingTime,
   variantImages, variantPhoto, fromPrice,
   key, add, setQty, removeAt, clearCart, toLater, fromLater, inWish, toggleWish,
-  sawProduct, sawSearch, lineTotal, totals, shipWords, canPay, byWhatsApp, cartByWhatsApp, rail, search, has, POPULAR,
+  sawProduct, sawSearch, lineTotal, totals, shipWords, shipNote, canPay, byWhatsApp, cartByWhatsApp, rail, search, has, POPULAR,
   get cart() { return cart; }, get wish() { return wish; }, get later() { return later; },
   get recent() { return recent; }, get seen() { return seen; },
 };

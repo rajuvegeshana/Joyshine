@@ -70,9 +70,9 @@ const DEFAULTS = {
     flat: 79, freeAbove: 999, byPin: true, slab: 2000, freeUpTo: 2000, box: { g: 500 },
     zones: [
       { pins: '560', first: 49, more: 15 },
-      { pins: '515, 516, 561, 562, 563, 570, 571, 572, 573, 631, 632, 635, 636, 637, 643', first: 59, more: 25 },
-      { pins: '17, 18, 19, 67, 68, 69, 737, 744, 78, 79', first: 89, more: 85 },
-      { pins: '', first: 79, more: 50 },
+      { pins: '515, 516, 561, 562, 563, 570, 571, 572, 573, 631, 632, 635, 636, 637, 643', first: 69, more: 25 },
+      { pins: '17, 18, 19, 67, 68, 69, 737, 744, 78, 79', first: 99, more: 85 },
+      { pins: '', first: 89, more: 50 },
     ],
   },
   tiers: [{ min: 1, max: 4, off: 0 }, { min: 5, max: 9, off: 5 }, { min: 10, max: 24, off: 10 },

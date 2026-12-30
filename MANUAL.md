@@ -313,7 +313,8 @@ Booked by mistake? **Cancel the booking** works until the rider has collected it
 ### Shipping by PIN code
 
 The shipping price follows the customer's PIN code. The zones are Shadowfax's,
-and the prices sit a few rupees above what it charges with GST. Change them in
+and the prices cover what it charges with GST. Outside Bangalore they also
+cover about ₹10 of Razorpay's fee. Change them in
 **Shop & contact**. Untick **Work out shipping from the PIN code** to go back to
 one price for everywhere. Products over 2 kg need their packed weight filled in,
 under Products.

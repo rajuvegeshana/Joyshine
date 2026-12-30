@@ -555,6 +555,7 @@ function product(id, sel) {
           : `<button class="btn btn--pay btn--block" id="pdpBuy"${status === 'out-of-stock' ? ' disabled' : ''}>${ico('bolt')}${S.canPay() ? 'Buy now' : 'Order now'}</button>
              <button class="btn btn--ghost btn--block" id="pdpAdd"${status === 'out-of-stock' ? ' disabled' : ''}>Add to cart</button>`}
       </div>
+      ${!p.quote && S.shipNote() ? `<p class="shipnote">${I.info}<span>${esc(S.shipNote())}</span></p>` : ''}
       ${arrivalLine(p, status, pt)}
       ${trustGrid(trustItems().filter(([b]) => !/WhatsApp/.test(b)), ' trust--pdp')}
 

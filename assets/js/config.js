@@ -78,9 +78,9 @@ window.JOYSHINE = {
        not the introductory offer that was running then. */
     zones: [
       { name: 'Bangalore', pins: '560', first: 49, more: 15 },
-      { name: 'Near Bangalore, up to about 300 km', pins: '515, 516, 561, 562, 563, 570, 571, 572, 573, 631, 632, 635, 636, 637, 643', first: 59, more: 25 },
-      { name: 'Kerala, Himachal, Jammu, Kashmir, Ladakh, North East and the islands', pins: '17, 18, 19, 67, 68, 69, 737, 744, 78, 79', first: 89, more: 85 },
-      { name: 'Rest of India', pins: '', first: 79, more: 50 },
+      { name: 'Near Bangalore, up to about 300 km', pins: '515, 516, 561, 562, 563, 570, 571, 572, 573, 631, 632, 635, 636, 637, 643', first: 69, more: 25 },
+      { name: 'Kerala, Himachal, Jammu, Kashmir, Ladakh, North East and the islands', pins: '17, 18, 19, 67, 68, 69, 737, 744, 78, 79', first: 99, more: 85 },
+      { name: 'Rest of India', pins: '', first: 89, more: 50 },
     ],
   },
 

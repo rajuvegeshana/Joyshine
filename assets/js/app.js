@@ -539,10 +539,10 @@ function paintCart(pop = true) {
          </form>
          <p class="codesay" id="codeSay" role="alert">${esc(codeNote)}</p>`}
     <div class="totals">
-      ${sumLines(t)}
+      ${sumLines(t, cartTo().pin, S.canPay() ? 'On the payment page' : 'At the next step')}
       ${t.toFree ? `<div><span class="quiet">Free above ${money(CFG.shipping.freeAbove)}</span><span class="quiet num">${money(t.toFree)} to go</span></div>` : ''}
       ${grandLine(t)}
-      ${t.from ? '<p class="quiet">Shipping depends on your PIN code. You see the exact amount before you order.</p>' : ''}
+      ${t.from ? `<p class="shipnote">${I.info}<span>${esc(S.shipNote())}</span></p>` : ''}
     </div>
     <div style="display:grid;gap:.5rem">
       ${S.cartByWhatsApp(S.cart) ? `<button class="btn btn--wa btn--block" id="waCart">${I.wa}Order on WhatsApp</button>`
@@ -554,17 +554,17 @@ function paintCart(pop = true) {
 
 /* The cart and the order form show the same sum, line by line. `sub` already
    has the bulk discount taken off, so it goes back on for the lines to add up. */
-const grandLine = t => `<div class="grand"><span>Total</span><b class="num">${t.from ? 'From ' : ''}${money(t.grand)}</b></div>`;
+const grandLine = t => `<div class="grand"><span>${t.from ? 'Total before shipping' : 'Total'}</span><b class="num">${money(t.from ? t.grand - t.ship : t.grand)}</b></div>`;
 /* the PIN code they last ordered to, so the cart can be exact for them too */
 const cartTo = () => ({ mode: 'Delivery', pin: S.read(S.K.buyer, null)?.pin || '' });
-const shipLabel = t => (t.pickup ? 'Collecting it yourself' : 'Shipping');
-const shipCost = t => (t.free ? 'Free' : (t.from ? 'From ' : '') + money(t.ship));
+const shipLabel = (t, pin) => (t.pickup ? 'Collecting it yourself' : pin && !t.from && CFG.shipping.byPin ? `Shipping to ${esc(pin)}` : 'Shipping');
+const shipCost = (t, ask) => (t.free ? 'Free' : t.from ? ask : money(t.ship));
 
-function sumLines(t) {
+function sumLines(t, pin, ask) {
   return `<div><span>Subtotal</span><span class="num">${money(t.sub + t.saved)}</span></div>
       ${t.saved ? `<div class="free"><span>Bulk savings</span><span class="num">&minus;${money(t.saved)}</span></div>` : ''}
       ${t.off ? `<div class="free"><span>Code ${esc(t.code)}</span><span class="num">&minus;${money(t.off)}</span></div>` : ''}
-      <div><span>${shipLabel(t)}</span><span class="num ${t.free ? 'free' : ''}">${shipCost(t)}</span></div>`;
+      <div><span>${shipLabel(t, pin)}</span><span class="num ${t.free ? 'free' : ''}">${shipCost(t, ask)}</span></div>`;
 }
 
 /* ---- discount code --------------------------------------- */
@@ -993,8 +993,8 @@ function waTotal() {
    both change them while the form is being filled in */
 function waSum() {
   const t = S.totals(waItems, F());
-  $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${t.from ? 'from ' : ''}${money(t.grand)}`;
-  $('#waSums').innerHTML = sumLines(t) + grandLine(t);
+  $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${t.from ? `${money(t.grand - t.ship)} + shipping` : money(t.grand)}`;
+  $('#waSums').innerHTML = sumLines(t, F().pin, 'Enter your PIN code') + grandLine(t);
   if (sending || paymentOpen) return;               // the buttons are saying what is happening
   $('#paySend').innerHTML = `${I.bolt}Pay${t.from ? '' : ' ' + money(t.grand)}`;
   $('#waSend').innerHTML = onSite ? `${I.check}Place order${t.from ? '' : ' for ' + money(t.grand)}` : `${I.wa}Open WhatsApp with this order`;

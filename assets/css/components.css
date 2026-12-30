@@ -260,6 +260,9 @@ html, body { overflow-x: clip; }
 .totals .grand { padding-top: .55rem; border-top: var(--border-w) solid var(--line); color: var(--ink-strong); font-size: 1.05rem; }
 .totals .grand b { font-family: var(--font-display); font-size: 1.3rem; }
 .totals .free { color: var(--wa-ink); }
+.shipnote { display: flex; gap: .5rem; align-items: start; font-size: .84rem; line-height: 1.45; color: var(--ink-soft); }
+.pdp__buys + .shipnote { margin-top: .8rem; }
+.shipnote svg { flex: none; width: 1.1em; height: 1.1em; margin-top: .15em; }
 
 .stack { display: grid; gap: .9rem; }
 [hidden] { display: none !important; }
