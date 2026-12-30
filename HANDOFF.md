@@ -162,10 +162,10 @@ fixed list of types. Worth watching if it is ever abused.
    can read a row, the owner's sign-in included
 
 14. `schema-14-courier.sql` — parcels, the courier's updates, tracking without an
-    account, and WhatsApp sign-in. **Not run live yet** (30 December 2026).
-    Its functions `ship` and `wa` are not deployed yet either, and `pay` must be
-    deployed again before online payment is switched on: the shop's shipping sum
-    now has PIN codes in it, and `store.js` and `pay` must agree to the rupee.
+    account, and WhatsApp sign-in. **Run on 30 December 2026**, and `pay` was
+    deployed again the same day with Verify JWT off. `ship` and `wa` are written
+    but **not deployed**. The shipping sum lives in both `store.js` and `pay`, and
+    they must agree to the rupee: change one, change and deploy the other.
 
 Why booking is a button and not automatic: creating an order in Shiprocket can
 also book a courier and take money, and the box cannot be changed reliably

@@ -52,8 +52,8 @@ window.JOYSHINE = {
   /* ---- Following an order -------------------------------------
      `guest` is the page where an order number and a phone number are
      enough. `courier` asks the `ship` function for news of a parcel.
-     Leave both off until schema-14-courier.sql has been run.       */
-  tracking: { guest: false, courier: false },
+     Leave `courier` off until `ship` is deployed; README section 4c. */
+  tracking: { guest: true, courier: false },
 
   /* ---- Money & shipping ------------------------------------ */
   currency: 'INR',
