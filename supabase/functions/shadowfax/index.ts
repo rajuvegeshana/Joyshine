@@ -136,22 +136,29 @@ async function shipmentOf(id: string) { return (await db('GET', `shipments?selec
 
 const goods = (o: any) => Math.max(1, Math.round((+o.totals?.sub || 0) - (+o.totals?.off || 0)));
 
-/* Delivering, collecting and bringing back are three separate promises,
-   and an order is refused if any one is missing. */
+/* Delivering, collecting and bringing back are three separate promises.
+   Without the first two there is no parcel. The third only earns a
+   warning: Shadowfax checks it again when a parcel is booked, and its list
+   and its decision have not always agreed. */
 async function reaches(pin: string) {
+  let warn = '';
   const from = String(home().pincode);
   const legs: [string, string, string, string][] = [
     ['customer_delivery', pin, 'regular', 'Shadowfax does not deliver to ' + pin + '.'],
     ['seller_pickup', from, 'marketplace', 'Shadowfax does not collect from your PIN code.'],
-    ['seller_delivery', from, 'rts', 'Shadowfax cannot bring failed deliveries back to your PIN code.'],
+    ['seller_delivery', from, 'rts', ''],
   ];
   const got = await Promise.all(legs.map(([s, p]) => sfx('GET', `/v1/clients/serviceability/?service=${s}&pincodes=${p}`)));
   got.forEach(({ ok, d }, i) => {
     const [, p, tier, no] = legs[i];
     if (!ok || !Array.isArray(d)) throw new Refuse('Shadowfax said: ' + why(d));
     const row = d.find((x: any) => String(x.code) === p);
-    if (!(row?.services || []).some((s: any) => String(s).toLowerCase() === tier)) throw new Refuse(no);
+    const has = (row?.services || []).map((s: any) => String(s));
+    if (has.some((s: string) => s.toLowerCase() === tier)) return;
+    if (no) throw new Refuse(no);
+    warn = `Shadowfax does not list returns to your PIN code (it lists: ${text(has.join(', '), 80) || 'nothing'}). It may refuse the booking.`;
   });
+  return warn;
 }
 async function price(o: any, g: number) {
   const { ok, d } = await sfx('POST', '/v1/clients/rate_calculator/',
@@ -379,8 +386,8 @@ export async function handle(req: Request) {
     if (!await mustBeOwner(req)) return reply(403, { error: 'Sign in to the panel as the owner first.' });
     if (b?.action === 'quote') {
       const o = await orderOf(b.order), g = gramsOf(b.box); mustBeSendable(o);
-      await reaches(o.customer.pin);
-      return reply(200, { couriers: [{ id: 1, name: NAME(), rate: await price(o, g), days: '' }], practice: !live() });
+      const warn = await reaches(o.customer.pin);
+      return reply(200, { couriers: [{ id: 1, name: NAME(), rate: await price(o, g), days: '' }], practice: !live(), warn });
     }
     if (b?.action === 'book') return reply(200, await book(b));
     if (b?.action === 'label') return reply(200, await label(b));

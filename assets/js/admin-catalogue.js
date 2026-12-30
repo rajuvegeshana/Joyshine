@@ -1135,12 +1135,13 @@ async function sendAct(act, t) {
   const all = [...el.querySelectorAll('.ad-send button')]; all.forEach(b => { b.disabled = true; }); t.textContent = 'One moment…';
   try {
     if (act === 'shquote') {
-      const box = parcel(el), { couriers, practice } = await CLOUD.fn(shipFn(), { action: 'quote', order, box });
+      const box = parcel(el), { couriers, practice, warn } = await CLOUD.fn(shipFn(), { action: 'quote', order, box });
       el.querySelector('[data-quotes]').innerHTML = `<div class="ad-list">${couriers.map(c => `<div><b>${esc(c.name)}</b>
         <span>${rupees(c.rate)}${c.days ? ` · about ${esc(c.days)} days` : ''}
           <button class="ad-btn ad-btn--primary ad-btn--sm" data-x="shbook" data-courier="${esc(c.id)}" data-rate="${esc(c.rate)}">Book</button></span></div>`).join('')}</div>
         <p class="ad-hint">${practice ? 'Practice mode: no rider comes and nothing is charged.'
-          : `Booking takes the price from your ${viaSfx() ? 'Shadowfax' : 'Shiprocket'} wallet.`}</p>`;
+          : `Booking takes the price from your ${viaSfx() ? 'Shadowfax' : 'Shiprocket'} wallet.`}</p>
+        ${warn ? `<p class="ad-err">${esc(warn)}</p>` : ''}`;
       el.querySelector('[data-quotes]').dataset.box = JSON.stringify(box);
     } else if (act === 'shbook') {
       /* the parcel that was priced, whatever has been typed since */
