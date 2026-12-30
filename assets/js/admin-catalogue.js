@@ -1086,7 +1086,7 @@ async function shadowfaxAct(act, t) {
   if (!/^[A-Z0-9-]{6,40}$/.test(no)) return toast('Type the tracking number from Shadowfax');
   t.disabled = true;
   try {
-    await CLOUD.update('orders', 'id=eq.' + id, { courier: SFX.name, tracking_no: no, tracking_url: SFX.track, status: 'shipped' });
+    window.ADMINN?.mine(await CLOUD.update('orders', 'id=eq.' + id, { courier: SFX.name, tracking_no: no, tracking_url: SFX.track, status: 'shipped' }));
     toast('Marked as shipped'); await paintOrders(); $(`[data-oid="${id}"]`)?.classList.add('open');
   } catch (e) { t.disabled = false; toast(e.message); }
 }
@@ -2077,7 +2077,7 @@ function wireChange(t) {
     paintPreview(); return true;
   }
   if (t.id === 'prodFilter') { paintProducts(t.value); return true; }
-  if (t.dataset.ostatus) { CLOUD.update('orders', 'id=eq.' + t.dataset.ostatus, { status: t.value }).then(() => toast('Order updated')); return true; }
+  if (t.dataset.ostatus) { CLOUD.update('orders', 'id=eq.' + t.dataset.ostatus, { status: t.value }).then(r => { toast('Order updated'); window.ADMINN?.mine(r); }); return true; }
   if (t.dataset.qstatus) { CLOUD.update('requests', 'id=eq.' + t.dataset.qstatus, { status: t.value }).then(() => toast('Request updated')); return true; }
   /* refresh preview on any form field change inside the editor */
   if (t.closest('.ad-pe-form')) { paintPreview(); }

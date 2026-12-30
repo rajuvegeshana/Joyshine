@@ -427,7 +427,7 @@ function download() {
 }
 
 /* ---- wiring ------------------------------------------------ */
-function paintAll() { paintToday(); paintOccasions($('#occFilter').value); paintSettings(); paintLegal(); paintJson(); paintCloud(); }
+function paintAll() { paintToday(); paintOccasions($('#occFilter').value); paintSettings(); paintLegal(); paintJson(); paintCloud(); window.ADMINN?.refresh(); }
 
 /* ---- Supabase ------------------------------------------- */
 const cloudOn = () => window.CLOUD && window.CLOUD.ready();
@@ -957,6 +957,7 @@ document.addEventListener('click', e => {
   if (window.ADMINX?.wire(e.target)) return;
   if (window.ADMINC?.wire(e.target)) return;
   if (window.ADMINW?.wire(e.target)) return;
+  if (window.ADMINN?.wire(e.target)) return;
 
   const tab = e.target.closest('.ad-tab');
   if (tab) {
@@ -965,7 +966,7 @@ document.addEventListener('click', e => {
        the name rather than the element and both stay in step */
     $$('.ad-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === want));
     $$('.ad-pane').forEach(p => p.classList.toggle('on', p.dataset.pane === want));
-    const titles = { today: 'Dashboard', occasions: 'Occasions', look: 'Look', content: 'Content & art', products: 'Products',
+    const titles = { today: 'Dashboard', alerts: 'Notifications', occasions: 'Occasions', look: 'Look', content: 'Content & art', products: 'Products',
                      inventory: 'Filament', billing: 'Billing', expenses: 'Money out',
                      orders: 'Orders', requests: 'Customer requests', reviews: 'Reviews',
                      marketing: 'Marketing', traffic: 'Traffic & SEO', legal: 'Policies',
@@ -1287,6 +1288,7 @@ window.ADMIN = {
 window.ADMINX?.setToast(toast);
 window.ADMINC?.setToast(toast);
 window.ADMINW?.setToast(toast);
+window.ADMINN?.setToast(toast);
 paintAll();
 if (Object.keys(patch.settings).length || patch.occasions.length) { $('#unsaved').hidden = false; dirty = true; }
 paintHistory();

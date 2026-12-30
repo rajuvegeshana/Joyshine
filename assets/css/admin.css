@@ -1009,3 +1009,36 @@ body.modal-open { overflow: hidden; }
 /* ---------- bulk tier grid ------------------------------- */
 .ad-vgrid--bt { grid-template-columns: 5.5rem 6.5rem 7rem 2rem; }
 
+/* ---- notifications --------------------------------------- */
+.ad-count {
+  margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--c-danger); color: var(--c-surface);
+  font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center;
+}
+.ad-count[hidden] { display: none; }
+.ad-bell { position: relative; }
+.ad-bell .ad-count { position: absolute; top: -3px; right: -3px; margin: 0; min-width: 18px; padding: 0 5px; line-height: 18px; font-size: .68rem; }
+.ad-bell.on { background: var(--c-primary-soft); color: var(--c-primary-text); }
+.ad-nts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ad-nt {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px;
+  border: 0; border-radius: var(--r-base); background: none; color: var(--c-text);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.ad-nt:hover { background: var(--c-surface-3); }
+.ad-nt--new { background: var(--c-primary-soft); }
+.ad-nt__i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--c-surface-3); color: var(--c-text-2); }
+.ad-nt__i svg { width: 18px; height: 18px; }
+.ad-nt__i--order { background: var(--c-accent-soft); color: color-mix(in oklab, var(--c-accent) 85%, var(--c-text)); }
+.ad-nt__i--warn { background: var(--c-warning-soft); color: var(--c-warning); }
+.ad-nt__i--courier, .ad-nt__i--ask { background: var(--c-secondary-soft); color: color-mix(in oklab, var(--c-secondary) 85%, var(--c-text)); }
+.ad-nt__t { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: .9rem; overflow-wrap: anywhere; }
+.ad-nt__t b { font-weight: 550; }
+.ad-nt--new .ad-nt__t b { font-weight: 700; }
+.ad-nt__t > span { color: var(--c-text-2); font-size: .84rem; }
+.ad-nt time { flex: none; color: var(--c-text-2); font-size: .78rem; padding-top: 2px; }
+.ad-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 620px) {
+  .ad-nt { flex-wrap: wrap; }
+  .ad-nt time { flex-basis: 100%; padding: 0 0 0 46px; }
+}

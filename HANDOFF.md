@@ -70,6 +70,7 @@ supabase/           twelve SQL files, and functions/pay, the one piece of server
 | `admin-catalogue.js` | 1930 | Products (variants, colour, dimensions, live preview), orders, requests, reviews, offers, xlsx, line-up |
 | `admin-content.js` | 486 | Content & art: hero, icons, type, brand, cursors, errors |
 | `admin-shop.js` | 735 | The Workshop: filament, billing, money out, dashboard |
+| `admin-notify.js` | 214 | Notifications: worked out from `orders.history` and `orders.journey`, plus requests and unpublished reviews. No table of its own; read marks stay on the device |
 
 ---
 

@@ -266,6 +266,16 @@ holds completely still for anyone whose device asks for less motion.
 *Give the engineering page its own look* — keeps it futuristic instead,
 whatever the shop is wearing.
 
+### Notifications
+Everything that has happened, newest first: new orders, every change to an
+order, courier updates, custom print requests and reviews waiting for you. The
+bell at the top shows how many you have not read. The latest five are also on
+the Dashboard. Press one to open that order.
+
+An open panel looks again every minute. Changes you make yourself in Orders are
+listed but not counted as unread. What you have read is remembered on that
+phone or computer only, so another device keeps its own count.
+
 ### Orders
 Every order placed on the shop: paid by Razorpay, placed on the website without
 paying yet, or sent on WhatsApp. A **website** order sends you no message, so look
