@@ -86,6 +86,9 @@ async function sfx(method: string, path: string, body?: unknown) {
 
 /* ---- where we collect from ---------------------------------- */
 function home() {
+  /* The practice system covers few PIN codes, and this is one their guide
+     names. A made-up address keeps the real one out of practice runs. */
+  if (!live()) return { name: 'Joyshine practice', contact: '9999999999', address_line_1: '123 Test Street', city: 'Bangalore', pincode: 560008 };
   const phone = env('SFX_PHONE').replace(/\D/g, '').slice(-10), pin = env('SFX_PIN').trim(), address = env('SFX_ADDRESS').trim();
   if (phone.length !== 10 || !/^[1-9]\d{5}$/.test(pin) || address.length < 5) {
     throw new Refuse('Add the pickup phone, address and PIN code to the Supabase secrets first.');
