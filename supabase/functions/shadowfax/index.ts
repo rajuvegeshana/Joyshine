@@ -143,6 +143,10 @@ const goods = (o: any) => Math.max(1, Math.round((+o.totals?.sub || 0) - (+o.tot
    Without the first two there is no parcel. The third only earns a
    warning: Shadowfax checks all three again when a parcel is booked, and the
    last word is theirs. */
+/* Their practice system takes returns in only a few places, none of them
+   Bangalore, and refuses every booking that asks for another. */
+const back = () => live() ? home() : { ...home(), city: 'New Delhi', pincode: 110009 };
+
 /* Coverage is set per account, and a refusal names only one missing leg.
    This says what the account has, for the owner to send to Shadowfax. */
 async function cover() {
@@ -159,7 +163,7 @@ async function reaches(pin: string) {
   const legs: [string, string, string, string][] = [
     ['customer_delivery', pin, 'regular', 'Shadowfax does not deliver to ' + pin + '.'],
     ['seller_pickup', from, 'marketplace', 'Shadowfax does not collect from your PIN code.'],
-    ['seller_delivery', from, 'rts', ''],
+    ['seller_delivery', String(back().pincode), 'rts', ''],
   ];
   const got = await Promise.all(legs.map(([s, p]) => sfx('GET', `/v1/clients/serviceability/?service=${s}&pincodes=${p}`)));
   got.forEach(({ ok, d }, i) => {
@@ -193,7 +197,7 @@ function orderBody(o: any, g: number) {
     customer_details: { name: text(c.name, 100) || 'Customer', contact: phone, address_line_1: address, city: text(c.city, 50) || text(c.state, 40),
       pincode: +c.pin, state: text(c.state, 40) },
     pickup_details: { pickup_type: 'seller', ...from },
-    return_details: { return_type: 'seller', ...from },
+    return_details: { return_type: 'seller', ...back() },
     product_details: (o.items || []).map((i: any, n: number) => {
       const units = Math.max(1, Math.round(+i.qty || 1));
       return { sku_name: text([i.name, i.variant].filter(Boolean).join(', ').replace(/[<>]/g, ''), 200) || 'Item',
