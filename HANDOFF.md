@@ -172,7 +172,10 @@ day `tracking.courier` is `'shadowfax'` and `SFX_LIVE` is `yes`, so **the panel'
 Book button orders a real rider and spends the owner's wallet: never press it to
 test**. To practise, the owner removes `SFX_LIVE` and puts the testing token
 back. With `tracking.courier` false the panel goes back to booking by hand on
-their site. Their webhook is not set up yet (`SFX_HOOK_TOKEN`). Shadowfax forgets an order number after five minutes
+their site. Their webhook
+(FWD Marketplace) has pointed at the function since the same day; the word it
+sends must equal `SFX_HOOK_TOKEN`. No genuine update had arrived when this was
+written: at the first parcel, a 401 in the function's logs means the words differ. Shadowfax forgets an order number after five minutes
 and would make a second parcel. So a lost answer is asked for again at once, the
 time of an unanswered booking is kept in `shipments.box.asked`, and after four
 minutes the panel makes the owner look in Shadowfax first. (Reserving a tracking
