@@ -283,21 +283,21 @@ One WhatsApp piece in a cart sends that whole order to WhatsApp.
 
 Open **Details** to add the courier, tracking number and tracking link. If the
 customer was signed in when they ordered, they see these and the status under
-*Your orders* straight away. Otherwise send them on WhatsApp as usual.
+*Your orders* straight away. Anyone else can use **Track an order** at the foot of
+the shop, with their order number and mobile number.
 
 ### Sending a parcel
 
-Open an order with **Details**. Once Shiprocket is connected:
+Open an order with **Details**. In the **Send with Shadowfax** box:
 
-1. Pack the parcel, weigh it, and type the weight and box size.
-2. Press **Get courier prices**. This is free.
-3. Press **Book** beside a courier, then press again to agree to the price. The
-   price comes out of your Shiprocket wallet.
-4. **Open the label**, print it, and stick it on. Then **Ask for pickup**.
+1. Press **Copy the delivery details**, then **Open Shadowfax**.
+2. Book the parcel there and stick their label on.
+3. Paste the tracking number into the box and press **Save and mark as shipped**.
+4. Press **Tell the customer on WhatsApp**. The message is already written; you
+   press send.
 
-The tracking number fills itself in, and the order moves to shipped and
-delivered by itself as the courier reports it. If you use another courier, type
-its name and tracking number in the boxes underneath, as before.
+When Shadowfax says it has arrived, change the status to **delivered**. If you
+use another courier, type its name, number and link in the boxes underneath.
 
 ### Shipping by PIN code
 

@@ -167,6 +167,10 @@ fixed list of types. Worth watching if it is ever abused.
     but **not deployed**. The shipping sum lives in both `store.js` and `pay`, and
     they must agree to the rupee: change one, change and deploy the other.
 
+**The courier is Shadowfax 360** (the owner's choice, 30 December 2026), booked by
+hand on their site until they answer about an API. While `tracking.courier` is
+false the panel shows the Shadowfax box; true shows the Shiprocket one.
+
 Why booking is a button and not automatic: creating an order in Shiprocket can
 also book a courier and take money, and the box cannot be changed reliably
 afterwards. So nothing goes there until the packed parcel has been weighed.

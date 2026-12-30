@@ -1041,11 +1041,55 @@ const STATUSES = ['new', 'printing', 'packed', 'shipped', 'delivered', 'cancelle
    Prices are free to ask for. Booking takes money from the owner's
    Shiprocket wallet, so it is always its own press, says how much,
    and asks once more. The server refuses a second booking anyway. */
-let SHIPMENTS = {};
+let SHIPMENTS = {}, ORDERS = [];
 const rupees = n => '₹' + (+n).toFixed(2).replace(/\.00$/, '');
+
+/* ---- sending a parcel with Shadowfax ----------------------
+   Booked by hand on their own site, because they have not offered us
+   a way in. This saves the retyping on both sides. Their tracking page
+   takes no number in its address, so the customer pastes it there. */
+const SFX = { name: 'Shadowfax', site: 'https://shadowfax360.in/', track: 'https://www.shadowfax.in/track' };
+const parcelText = o => {
+  const c = o.customer || {};
+  return [`Order: ${o.ref || ''}`, `Name: ${c.name || ''}`, `Phone: ${c.phone || ''}`,
+    `Address: ${[c.address, c.landmark, c.city, c.state].filter(Boolean).join(', ')}`, `PIN: ${c.pin || ''}`,
+    `Contents: ${(o.items || []).map(i => `${i.name} x ${i.qty}`).join(', ')}`,
+    `Value: Rs ${Math.max(0, (+o.totals?.sub || 0) - (+o.totals?.off || 0))}`].join('\n');
+};
+function shadowfaxHTML(o) {
+  if (['cancelled', 'delivered'].includes(o.status)) return '';
+  if (o.tracking_no) {
+    const ph = String(o.customer?.phone || '').replace(/\D/g, '').slice(-10), link = /^https:\/\//.test(o.tracking_url || '') ? o.tracking_url : SFX.track;
+    const say = `Hello ${o.customer?.name || ''}, your Joyshine order ${o.ref || ''} is on its way with ${o.courier || SFX.name}. Tracking number: ${o.tracking_no}. Follow it here: ${link}`;
+    return ph.length === 10 ? `<div class="ad-send"><b>On its way with ${esc(o.courier || SFX.name)}, ${esc(o.tracking_no)}</b>
+      <div class="ad-btns"><a class="ad-btn ad-btn--ghost ad-btn--sm" target="_blank" rel="noopener" href="https://wa.me/91${ph}?text=${encodeURIComponent(say)}">Tell the customer on WhatsApp</a></div></div>` : '';
+  }
+  return `<div class="ad-send"><b>Send with Shadowfax</b>
+      <p class="ad-p">${o.paid_at ? '' : 'This order is not marked as paid. '}Copy the details, book the parcel on Shadowfax, then put its tracking number here.</p>
+      <div class="ad-btns"><button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="sfcopy">Copy the delivery details</button>
+        <a class="ad-btn ad-btn--ghost ad-btn--sm" href="${SFX.site}" target="_blank" rel="noopener">Open Shadowfax</a></div>
+      <label class="ad-field"><span>Shadowfax tracking number</span><input type="text" data-sfno maxlength="40" autocomplete="off"></label>
+      <div class="ad-btns"><button class="ad-btn ad-btn--primary ad-btn--sm" data-x="sfsave">Save and mark as shipped</button></div></div>`;
+}
+async function shadowfaxAct(act, t) {
+  const el = t.closest('[data-oid]'), id = el.dataset.oid;
+  if (act === 'sfcopy') {
+    try { await navigator.clipboard.writeText(parcelText(ORDERS.find(o => o.id === id))); toast('Copied. Paste it into Shadowfax'); }
+    catch { toast('Your browser did not allow copying. Copy the address above instead'); }
+    return;
+  }
+  const no = el.querySelector('[data-sfno]').value.trim().replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z0-9-]{6,40}$/.test(no)) return toast('Type the tracking number from Shadowfax');
+  t.disabled = true;
+  try {
+    await CLOUD.update('orders', 'id=eq.' + id, { courier: SFX.name, tracking_no: no, tracking_url: SFX.track, status: 'shipped' });
+    toast('Marked as shipped'); await paintOrders(); $(`[data-oid="${id}"]`)?.classList.add('open');
+  } catch (e) { t.disabled = false; toast(e.message); }
+}
 
 function sendHTML(o) {
   if (!('journey' in o) || o.customer?.mode === 'Pickup') return '';
+  if (!window.JOYSHINE.tracking?.courier) return shadowfaxHTML(o);
   const s = SHIPMENTS[o.id] || {}, charged = +o.totals?.ship || 0;
   if (s.state === 'booked') return `<div class="ad-send">
       <div class="ad-list"><div><b>Booked</b><span>${esc(s.courier)} · ${esc(s.awb)}</span></div>
@@ -1113,7 +1157,7 @@ async function paintOrders() {
   if (!inn()) { box.innerHTML = gate('see orders'); return; }
   box.innerHTML = '<div class="ad-card"><p class="ad-empty">Loading…</p></div>';
   const list = await CLOUD.rows('orders?select=*&order=created_at.desc&limit=200') || [];
-  SHIPMENTS = {};
+  SHIPMENTS = {}; ORDERS = list;
   if (list[0] && 'journey' in list[0]) {
     try { (await CLOUD.rows('shipments?select=*&order=updated_at.desc&limit=200') || []).forEach(s => { SHIPMENTS[s.order_id] = s; }); } catch {}
   }
@@ -1156,7 +1200,7 @@ async function paintOrders() {
           </div>
           <button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="oship">Save tracking</button>
           <span class="ad-hint">${o.user_id ? 'The customer sees this, and the status, under Your orders.'
-            : 'Placed without an account, so send the tracking on WhatsApp.'}</span>` : ''}
+            : 'Placed without an account. The customer can see this on the Track an order page.'}</span>` : ''}
         </div>
       </div>`).join('')}</div>`}`;
 }
@@ -1913,6 +1957,7 @@ function wire(t) {
   if (act === 'save') return saveProduct();
   if (act === 'delete') return deleteProduct(editing.id);
 
+  if (act === 'sfcopy' || act === 'sfsave') { shadowfaxAct(act, t); return true; }
   if (/^sh(quote|book|label|pickup|look)$/.test(act)) { sendAct(act, t); return true; }
   if (act === 'oship') {
     const box = t.closest('[data-oid]'), row = {};
