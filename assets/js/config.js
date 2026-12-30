@@ -51,8 +51,9 @@ window.JOYSHINE = {
 
   /* ---- Following an order -------------------------------------
      `guest` is the page where an order number and a phone number are
-     enough. `courier` asks the `ship` function for news of a parcel.
-     Leave `courier` off until `ship` is deployed; README section 4c. */
+     enough. `courier` is 'shadowfax', 'shiprocket' or false. It lets the
+     panel book parcels and the shop ask for news of them. Leave it false
+     until that courier's function is deployed; README section 4c. */
   tracking: { guest: true, courier: false },
 
   /* ---- Money & shipping ------------------------------------ */

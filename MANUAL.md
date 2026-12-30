@@ -299,6 +299,17 @@ Open an order with **Details**. In the **Send with Shadowfax** box:
 When Shadowfax says it has arrived, change the status to **delivered**. If you
 use another courier, type its name, number and link in the boxes underneath.
 
+**Once Shadowfax is connected to the panel**, the box books for you instead:
+
+1. Weigh the packed parcel, type the weight and press **Get the price**. Free.
+2. Press **Book**, then press again to agree to the price. It comes out of your
+   Shadowfax wallet, and the tracking number fills itself in.
+3. Press **Open the label**, print it and stick it on. A rider collects it.
+4. The status moves to *shipped* and *delivered* by itself.
+
+Booked by mistake? **Cancel the booking** works until the rider has collected it.
+**Practice mode** in the box means no rider comes and nothing is charged.
+
 ### Shipping by PIN code
 
 In **Shop & contact**, tick **Work out shipping from the PIN code**. Check every

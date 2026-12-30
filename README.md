@@ -236,7 +236,15 @@ Each part stays switched off until it is set up, and the shop works without it.
 2. **Tracking.** Set `tracking.guest: true` in `config.js`. The Track an order
    page appears in the footer. It shows what the panel knows, with or without
    Shiprocket.
-3. **Shiprocket.** Deploy `supabase/functions/ship/index.ts` as `ship`, with
+3. **Shadowfax**, the courier in use. Deploy
+   `supabase/functions/shadowfax/index.ts` as `shadowfax`, Verify JWT **off**.
+   Add the secrets listed at the top of that file. It uses Shadowfax's practice
+   system until `SFX_LIVE` is `yes`, when `SFX_TOKEN` must change to the live
+   token too. In Shadowfax 360, Integrations, Webhooks, put
+   `https://<project>.supabase.co/functions/v1/shadowfax` and the
+   `SFX_HOOK_TOKEN` word as the Authorization header. Then set
+   `tracking.courier: 'shadowfax'`.
+   **Shiprocket**, kept as a spare. Deploy `supabase/functions/ship/index.ts` as `ship`, with
    Verify JWT **off** (it checks the owner itself). In Shiprocket: finish KYC,
    add the pickup address, make an **API user**, and keep automatic shipping
    off. In Supabase, Edge Functions, Secrets, add `SHIP_EMAIL` and
@@ -244,7 +252,7 @@ Each part stays switched off until it is set up, and the shop works without it.
    random word. `SHIP_PICKUP` is only needed if there is more than one address.
    In Shiprocket's webhook page put
    `https://<project>.supabase.co/functions/v1/ship` and the same word. Then set
-   `tracking.courier: true`.
+   `tracking.courier: 'shiprocket'`.
 4. **WhatsApp sign-in.** Needs the number on Meta's WhatsApp Business Platform.
    Deploy `supabase/functions/wa/index.ts` as `wa`, Verify JWT **off**, and add
    the five secrets listed at the top of that file. In Meta, set the webhook to

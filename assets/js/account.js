@@ -180,7 +180,7 @@ async function find(ref, phone) {
   return r.json();
 }
 /* Asks the courier for news. The server decides whether it is too soon. */
-const poke = ref => fetch(`${base()}/functions/v1/ship`, { method: 'POST',
+const poke = ref => fetch(`${base()}/functions/v1/${window.JOYSHINE.tracking?.courier === 'shadowfax' ? 'shadowfax' : 'ship'}`, { method: 'POST',
   headers: { apikey: CFG().anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'poll', ref }) }).catch(() => {});
 
 /* ---- name and saved addresses ------------------------------

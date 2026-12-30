@@ -168,8 +168,12 @@ fixed list of types. Worth watching if it is ever abused.
     they must agree to the rupee: change one, change and deploy the other.
 
 **The courier is Shadowfax 360** (the owner's choice, 30 December 2026), booked by
-hand on their site until they answer about an API. While `tracking.courier` is
-false the panel shows the Shadowfax box; true shows the Shiprocket one.
+hand on their site while `tracking.courier` is false. Set to `'shadowfax'`, the
+panel books, prints and cancels through `functions/shadowfax`, which practises
+until `SFX_LIVE` is `yes`. Shadowfax forgets an order number after five minutes
+and would make a second parcel, so the tracking number is reserved and saved
+before the booking, and looked up before any second try. The pickup address is
+the owner's home: it lives in the secrets, never in a file or the settings row.
 
 Why booking is a button and not automatic: creating an order in Shiprocket can
 also book a courier and take money, and the box cannot be changed reliably

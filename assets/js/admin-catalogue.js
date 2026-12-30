@@ -1037,17 +1037,19 @@ async function deleteProduct(id) {
 /* ---------- orders --------------------------------------- */
 const STATUSES = ['new', 'printing', 'packed', 'shipped', 'delivered', 'cancelled'];
 
-/* ---- sending a parcel with Shiprocket --------------------
+/* ---- booking a courier from here -------------------------
    Prices are free to ask for. Booking takes money from the owner's
-   Shiprocket wallet, so it is always its own press, says how much,
-   and asks once more. The server refuses a second booking anyway. */
+   wallet with the courier, so it is always its own press, says how
+   much, and asks once more. The server refuses a second booking anyway. */
+const viaSfx = () => window.JOYSHINE.tracking?.courier === 'shadowfax';
+const shipFn = () => viaSfx() ? 'shadowfax' : 'ship';
 let SHIPMENTS = {}, ORDERS = [];
 const rupees = n => '₹' + (+n).toFixed(2).replace(/\.00$/, '');
 
 /* ---- sending a parcel with Shadowfax ----------------------
-   Booked by hand on their own site, because they have not offered us
-   a way in. This saves the retyping on both sides. Their tracking page
-   takes no number in its address, so the customer pastes it there. */
+   By hand on their own site, for as long as `tracking.courier` is off.
+   This saves the retyping on both sides. Their tracking page takes no
+   number in its address, so the customer pastes it there. */
 const SFX = { name: 'Shadowfax', site: 'https://shadowfax360.in/', track: 'https://www.shadowfax.in/track' };
 const parcelText = o => {
   const c = o.customer || {};
@@ -1056,14 +1058,15 @@ const parcelText = o => {
     `Contents: ${(o.items || []).map(i => `${i.name} x ${i.qty}`).join(', ')}`,
     `Value: Rs ${Math.max(0, (+o.totals?.sub || 0) - (+o.totals?.off || 0))}`].join('\n');
 };
-function shadowfaxHTML(o) {
-  if (['cancelled', 'delivered'].includes(o.status)) return '';
-  if (o.tracking_no) {
+function tellLink(o) {
     const ph = String(o.customer?.phone || '').replace(/\D/g, '').slice(-10), link = /^https:\/\//.test(o.tracking_url || '') ? o.tracking_url : SFX.track;
     const say = `Hello ${o.customer?.name || ''}, your Joyshine order ${o.ref || ''} is on its way with ${o.courier || SFX.name}. Tracking number: ${o.tracking_no}. Follow it here: ${link}`;
-    return ph.length === 10 ? `<div class="ad-send"><b>On its way with ${esc(o.courier || SFX.name)}, ${esc(o.tracking_no)}</b>
-      <div class="ad-btns"><a class="ad-btn ad-btn--ghost ad-btn--sm" target="_blank" rel="noopener" href="https://wa.me/91${ph}?text=${encodeURIComponent(say)}">Tell the customer on WhatsApp</a></div></div>` : '';
-  }
+    return ph.length === 10 ? `<a class="ad-btn ad-btn--ghost ad-btn--sm" target="_blank" rel="noopener" href="https://wa.me/91${ph}?text=${encodeURIComponent(say)}">Tell the customer on WhatsApp</a>` : '';
+}
+function shadowfaxHTML(o) {
+  if (['cancelled', 'delivered'].includes(o.status)) return '';
+  if (o.tracking_no) return `<div class="ad-send"><b>On its way with ${esc(o.courier || SFX.name)}, ${esc(o.tracking_no)}</b>
+      <div class="ad-btns">${tellLink(o)}</div></div>`;
   return `<div class="ad-send"><b>Send with Shadowfax</b>
       <p class="ad-p">${o.paid_at ? '' : 'This order is not marked as paid. '}Copy the details, book the parcel on Shadowfax, then put its tracking number here.</p>
       <div class="ad-btns"><button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="sfcopy">Copy the delivery details</button>
@@ -1090,25 +1093,31 @@ async function shadowfaxAct(act, t) {
 function sendHTML(o) {
   if (!('journey' in o) || o.customer?.mode === 'Pickup') return '';
   if (!window.JOYSHINE.tracking?.courier) return shadowfaxHTML(o);
-  const s = SHIPMENTS[o.id] || {}, charged = +o.totals?.ship || 0;
+  const s = SHIPMENTS[o.id] || {}, charged = +o.totals?.ship || 0, sfx = viaSfx();
+  /* sent by hand already, so do not offer to pay for it again */
+  if (sfx && o.tracking_no && s.state !== 'booked') return shadowfaxHTML(o);
   if (s.state === 'booked') return `<div class="ad-send">
       <div class="ad-list"><div><b>Booked</b><span>${esc(s.courier)} · ${esc(s.awb)}</span></div>
         ${s.cost != null ? `<div><b>Courier cost</b><span>${rupees(s.cost)}, the customer paid ${rupees(charged)}</span></div>` : ''}
         ${s.pickup ? `<div><b>Pickup</b><span>${esc(s.pickup)}</span></div>` : ''}</div>
       <div class="ad-btns">
         <button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shlabel">Open the label</button>
-        ${s.pickup ? '' : '<button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shpickup">Ask for pickup</button>'}
-        <button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shlook">Check where it is</button></div></div>`;
+        ${sfx || s.pickup ? '' : '<button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shpickup">Ask for pickup</button>'}
+        <button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shlook">Check where it is</button>
+        ${sfx && ['shipped', 'delivered', 'cancelled'].includes(o.status) ? '' : sfx ? '<button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shcancel">Cancel the booking</button>' : ''}
+        ${sfx && o.status === 'shipped' ? tellLink(o) : ''}</div>
+      ${sfx && !['shipped', 'delivered', 'cancelled'].includes(o.status) ? '<p class="ad-hint">Stick the label on. Shadowfax sends a rider to collect it.</p>' : ''}</div>`;
   if (['cancelled', 'delivered', 'shipped'].includes(o.status)) return '';
   const box = window.JOYSHINE.shipping?.box || {}, one = (o.items || []).length === 1 && +o.items[0].qty === 1
     ? PRODUCTS.find(p => p.id === o.items[0].id)?.data?.pack : null;
   const was = s.box || { ...box, ...(one || {}), g: o.totals?.grams || one?.g || box.g };
   const f = (k, l) => `<label><span>${l}</span><input type="number" min="1" data-sbox="${k}" value="${esc(was[k] ?? '')}"></label>`;
-  return `<div class="ad-send"><b>Send with Shiprocket</b>
-      <p class="ad-p">Weigh and measure the packed parcel first. Couriers charge extra later if the numbers are too small.</p>
+  return `<div class="ad-send"><b>Send with ${sfx ? 'Shadowfax' : 'Shiprocket'}</b>
+      <p class="ad-p">${sfx ? 'Weigh the packed parcel first. Shadowfax charges by weight only.'
+        : 'Weigh and measure the packed parcel first. Couriers charge extra later if the numbers are too small.'}</p>
       ${s.note ? `<p class="ad-err">${esc(s.note)}</p>` : ''}
-      <div class="ad-tier ad-tier--4">${f('g', 'Weight (g)')}${f('l', 'Length (cm)')}${f('b', 'Width (cm)')}${f('h', 'Height (cm)')}</div>
-      <div class="ad-btns"><button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shquote">Get courier prices</button>
+      <div class="ad-tier ad-tier--4">${f('g', 'Weight (g)')}${sfx ? '' : f('l', 'Length (cm)') + f('b', 'Width (cm)') + f('h', 'Height (cm)')}</div>
+      <div class="ad-btns"><button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shquote">${sfx ? 'Get the price' : 'Get courier prices'}</button>
         <span class="ad-hint">${o.paid_at ? 'Asking is free.' : 'This order is not marked as paid. Asking is free.'}</span></div>
       <div data-quotes></div></div>`;
 }
@@ -1116,6 +1125,7 @@ const parcel = el => Object.fromEntries([...el.querySelectorAll('[data-sbox]')].
 
 async function sendAct(act, t) {
   const el = t.closest('[data-oid]'), order = el.dataset.oid, was = t.textContent;
+  if (act === 'shcancel' && !t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Press again to cancel it'; return; }
   if (act === 'shbook' && !t.dataset.sure) {
     el.querySelectorAll('[data-x="shbook"]').forEach(b => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Book'; } });
     t.dataset.sure = '1'; t.textContent = `Press again to pay ${rupees(t.dataset.rate)}`; return;
@@ -1125,23 +1135,25 @@ async function sendAct(act, t) {
   const all = [...el.querySelectorAll('.ad-send button')]; all.forEach(b => { b.disabled = true; }); t.textContent = 'One moment…';
   try {
     if (act === 'shquote') {
-      const box = parcel(el), { couriers } = await CLOUD.fn('ship', { action: 'quote', order, box });
+      const box = parcel(el), { couriers, practice } = await CLOUD.fn(shipFn(), { action: 'quote', order, box });
       el.querySelector('[data-quotes]').innerHTML = `<div class="ad-list">${couriers.map(c => `<div><b>${esc(c.name)}</b>
         <span>${rupees(c.rate)}${c.days ? ` · about ${esc(c.days)} days` : ''}
           <button class="ad-btn ad-btn--primary ad-btn--sm" data-x="shbook" data-courier="${esc(c.id)}" data-rate="${esc(c.rate)}">Book</button></span></div>`).join('')}</div>
-        <p class="ad-hint">Booking takes the price from your Shiprocket wallet.</p>`;
+        <p class="ad-hint">${practice ? 'Practice mode: no rider comes and nothing is charged.'
+          : `Booking takes the price from your ${viaSfx() ? 'Shadowfax' : 'Shiprocket'} wallet.`}</p>`;
       el.querySelector('[data-quotes]').dataset.box = JSON.stringify(box);
     } else if (act === 'shbook') {
       /* the parcel that was priced, whatever has been typed since */
-      const r = await CLOUD.fn('ship', { action: 'book', order, courier: +t.dataset.courier, rate: +t.dataset.rate,
+      const r = await CLOUD.fn(shipFn(), { action: 'book', order, courier: +t.dataset.courier, rate: +t.dataset.rate,
         box: JSON.parse(el.querySelector('[data-quotes]').dataset.box) });
       toast(r.already ? 'This was already booked. Nothing more was charged.' : 'Courier booked');
     } else if (act === 'shlabel') {
-      const { url } = await CLOUD.fn('ship', { action: 'label', order });
+      const { url } = await CLOUD.fn(shipFn(), { action: 'label', order });
       if (!/^https:\/\//.test(url)) throw new Error('That label has no proper link');
       if (win) win.location.href = url; else location.href = url;
     } else if (act === 'shpickup') { const r = await CLOUD.fn('ship', { action: 'pickup', order }); toast('Pickup: ' + r.when); }
-    else if (act === 'shlook') { const r = await CLOUD.fn('ship', { action: 'look', order }); toast(r.found ? 'Up to date' : 'The courier has no news yet'); }
+    else if (act === 'shlook') { const r = await CLOUD.fn(shipFn(), { action: 'look', order }); toast(r.found ? 'Up to date' : 'The courier has no news yet'); }
+    else if (act === 'shcancel') { await CLOUD.fn(shipFn(), { action: 'cancel', order }); toast('Booking cancelled'); }
   } catch (e) {
     win?.close(); toast(e.message);
     if (act !== 'shbook') { all.forEach(b => { b.disabled = false; }); t.textContent = was; return; }
@@ -1958,7 +1970,7 @@ function wire(t) {
   if (act === 'delete') return deleteProduct(editing.id);
 
   if (act === 'sfcopy' || act === 'sfsave') { shadowfaxAct(act, t); return true; }
-  if (/^sh(quote|book|label|pickup|look)$/.test(act)) { sendAct(act, t); return true; }
+  if (/^sh(cancel|quote|book|label|pickup|look)$/.test(act)) { sendAct(act, t); return true; }
   if (act === 'oship') {
     const box = t.closest('[data-oid]'), row = {};
     box.querySelectorAll('[data-ship]').forEach(i => { row[i.dataset.ship] = i.value.trim() || null; });
