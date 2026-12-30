@@ -214,7 +214,13 @@ async function parcel(awb: string) {
   const { ok, d } = await sfx('GET', `/v4/clients/orders/${encodeURIComponent(awb)}/track/`);
   if (ok && d.message === 'Success') return d.order_details?.client_order_id ? d : null;
   if (/invalid awb/i.test(flat(d))) return null;
-  throw new Refuse('Shadowfax could not say whether this is booked already: ' + why(d));
+  /* the single lookup can fail on a parcel that exists; the bulk one is a
+     separate service. It leaves out numbers it does not know, which after a
+     failure is not proof that there is no parcel. */
+  const all = await sfx('POST', '/v4/clients/bulk_track/', { awb_numbers: [awb] });
+  const it = Array.isArray(all.d.data) ? all.d.data.find((x: any) => x?.awb_number === awb) : null;
+  if (it?.client_order_id) return { order_details: it, tracking_details: it.tracking_details };
+  throw new Refuse('Shadowfax could not look this parcel up just now. It said: ' + why(d) + ' / ' + JSON.stringify(all.d).slice(0, 160));
 }
 
 async function record(o: any, awb: string, cost: number | null, promised: unknown) {
