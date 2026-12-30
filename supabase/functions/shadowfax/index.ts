@@ -67,7 +67,7 @@ const flat = (x: any): string => x == null ? '' : typeof x !== 'object' ? String
   : Object.entries(x).map(([k, v]) => (Array.isArray(x) ? '' : k + ': ') + flat(v)).join('. ');
 const why = (d: any) => text(flat(d?.errors || d?.error || d?.responseMsg || d?.message || 'no reason given'), 300);
 
-/* Nothing is ever repeated from here: a second try could be a second parcel. */
+/* Nothing is repeated in here: a second try could be a second parcel. */
 async function sfx(method: string, path: string, body?: unknown) {
   if (!env('SFX_TOKEN')) throw new Refuse('Shadowfax is not connected yet. Add its secrets in Supabase first.');
   const r = await fetch(API() + path, { method, signal: AbortSignal.timeout(25000),
@@ -169,13 +169,13 @@ async function price(o: any, g: number) {
 }
 
 /* ---- booking ------------------------------------------------ */
-function orderBody(o: any, g: number, awb: string) {
+function orderBody(o: any, g: number) {
   const c = o.customer, phone = text(c.phone).replace(/\D/g, '').slice(-10), from = home();
   if (phone.length !== 10) throw new Refuse('This order has no 10-digit mobile number.');
   const address = [c.address, c.landmark && 'Near ' + c.landmark].filter(Boolean).join(', ').slice(0, 300);
   if (address.length < 3) throw new Refuse('This order has no address.');
   return {
-    order_details: { client_order_id: theirRef(o.ref), awb_number: awb, product_value: goods(o), payment_mode: 'prepaid', cod_amount: 0,
+    order_details: { client_order_id: theirRef(o.ref), product_value: goods(o), payment_mode: 'prepaid', cod_amount: 0,
       actual_weight: g, order_service: 'Regular' },
     customer_details: { name: text(c.name, 100) || 'Customer', contact: phone, address_line_1: address, city: text(c.city, 50) || text(c.state, 40),
       pincode: +c.pin, state: text(c.state, 40) },
@@ -200,25 +200,8 @@ async function parcel(awb: string) {
   throw new Refuse('Shadowfax could not say whether this is booked already: ' + why(d));
 }
 
-/* The number is reserved and written down before the parcel is made. If
-   the answer to a booking is lost, the next press can then ask about that
-   number. Without it, Shadowfax makes a second parcel after five minutes. */
-async function reserve(id: string) {
-  const { ok, d } = await sfx('POST', '/v3/clients/generate_marketplace_awb/', { count: 25 });
-  /* their reply is not laid out the way their guide says */
-  const inside = (x: any): string[] => typeof x === 'string' ? x.split(/[\s,]+/).filter(n => /^SF[A-Z0-9]{4,23}$/i.test(n))
-    : x && typeof x === 'object' ? Object.values(x).flatMap(inside) : [];
-  const free = ok ? inside(d) : [];
-  if (!free.length) throw new Refuse('Shadowfax gave no tracking number. It replied: ' + JSON.stringify(d).slice(0, 240));
-  for (const n of free) {
-    /* the same unused numbers are offered to every order; the database lets one have each */
-    try { await saveShipment(id, { awb: n }); return n; } catch (e) { if (!/23505|duplicate key/.test((e as Error).message)) throw e; }
-  }
-  throw new Refuse('Shadowfax had no free tracking number. Try again in a minute.');
-}
-
 async function record(o: any, awb: string, cost: number | null, promised: unknown) {
-  await saveShipment(o.id, { state: 'booked', awb, courier: NAME(), cost, note: null });
+  await saveShipment(o.id, { state: 'booked', awb, courier: NAME(), note: null, ...(cost == null ? {} : { cost }) });
   await db('PATCH', `orders?id=eq.${o.id}`, { courier: NAME(), tracking_no: awb, tracking_url: TRACK, eta: dayOf(promised) });
 }
 
@@ -234,41 +217,46 @@ async function book(b: any) {
     throw new Refuse(s?.state === 'booked' ? `This order is already booked with ${s.courier}.` : 'This order is being booked already. Look again in a minute.');
   }
   try {
-    let awb = before?.awb as string | null;
-    if (awb) {
-      const was = await parcel(awb);
-      if (was && !GONE.includes(was.order_details.status)) {
-        await record(o, awb, null, was.order_details.promised_delivery_date);
-        return { already: true };
-      }
-      if (was) { awb = null; await saveShipment(o.id, { awb: null }); }
+    /* an update from Shadowfax can bring the number of a booking whose answer was lost */
+    if (o.tracking_no) {
+      const was = await parcel(o.tracking_no);
+      if (!was || ourRef(was.order_details.client_order_id) !== o.ref) throw new Refuse('This order has a tracking number already.');
+      await record(o, o.tracking_no, null, was.order_details.promised_delivery_date);
+      return { already: true };
+    }
+    /* Shadowfax knows an order number again for five minutes. Later than that,
+       sending it again would make a second parcel, so a person has to look. */
+    const asked = +new Date(before?.box?.asked || 0);
+    if (asked && Date.now() - asked > 4 * 6e4) {
+      throw new Refuse(`An earlier try may have booked this. Look for ${theirRef(o.ref)} in Shadowfax. If it is there, type its tracking number below. If not, get the price and book again.`);
     }
     await reaches(o.customer.pin);
     const now = await price(o, g);
     if (now > agreed + 0.5) throw new Refuse(`Shadowfax now asks ₹${now}, not ₹${agreed}. Get the price again.`);
-    orderBody(o, g, 'CHECK');          // an order with a missing phone or address stops here
-    awb = awb || await reserve(o.id);
 
-    const { ok, d } = await sfx('POST', '/v3/clients/orders/', orderBody(o, g, awb));
+    const body = orderBody(o, g), send = () => sfx('POST', '/v3/clients/orders/', body);
+    await saveShipment(o.id, { box: { g, asked: new Date(asked || Date.now()).toISOString() } });
+    let got;
+    /* a lost answer: asked again at once, they name the parcel they already have */
+    try { got = await send(); } catch (e) { if (e instanceof Refuse) { await saveShipment(o.id, { box: { g } }); throw e; } await new Promise(r => setTimeout(r, 1500)); got = await send(); }
+    const { ok, d } = got;
+    await saveShipment(o.id, { box: { g } });
     if (ok && d.message === 'Success' && d.data?.awb_number) {
       await record(o, String(d.data.awb_number), now, d.data.promised_delivery_date);
       return { ok: true };
     }
-    /* sent twice within five minutes: they name the parcel they have */
     const has = text(d.AWB, 25);
     if (has && ourRef(text(d.COID, 100)) === o.ref) {
       const was = await parcel(has);
       if (was && GONE.includes(was.order_details.status)) throw new Refuse('This order was cancelled with Shadowfax a moment ago. Wait five minutes, then book again.');
-      await record(o, has, null, was?.order_details.promised_delivery_date);
+      await record(o, has, now, was?.order_details.promised_delivery_date);
       return { already: true };
     }
-    /* a plain no means nothing was made, so the number is let go */
-    await saveShipment(o.id, { awb: null });
     throw new Refuse('Not booked. Shadowfax said: ' + why(d));
   } catch (e) {
     /* free it, unless the booking itself was recorded and only a later step fell over */
     await db('PATCH', `shipments?order_id=eq.${o.id}&state=eq.booking`,
-      { state: 'ready', note: e instanceof Refuse ? e.message : 'It stopped part way. Press again: it checks for a booking first.', updated_at: new Date().toISOString() });
+      { state: 'ready', note: e instanceof Refuse ? e.message : 'It stopped part way. Press again now: Shadowfax will recognise this order.', updated_at: new Date().toISOString() });
     throw e;
   }
 }
@@ -403,7 +391,7 @@ export async function handle(req: Request) {
   } catch (e) {
     if (e instanceof Refuse) return reply(409, { error: e.message });
     console.error(e);          // seen in the function's logs
-    return reply(500, { error: 'Shadowfax did not answer properly. If you were booking, press again: it checks for a booking first.' });
+    return reply(500, { error: 'Shadowfax did not answer properly. If you were booking, press again within three minutes.' });
   }
 }
 

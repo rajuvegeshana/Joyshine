@@ -171,8 +171,11 @@ fixed list of types. Worth watching if it is ever abused.
 hand on their site while `tracking.courier` is false. Set to `'shadowfax'`, the
 panel books, prints and cancels through `functions/shadowfax`, which practises
 until `SFX_LIVE` is `yes`. Shadowfax forgets an order number after five minutes
-and would make a second parcel, so the tracking number is reserved and saved
-before the booking, and looked up before any second try. The pickup address is
+and would make a second parcel. So a lost answer is asked for again at once, the
+time of an unanswered booking is kept in `shipments.box.asked`, and after four
+minutes the panel makes the owner look in Shadowfax first. (Reserving a tracking
+number beforehand, as their guide suggests, returns an empty list for this
+account.) The pickup address is
 the owner's home: it lives in the secrets, never in a file or the settings row.
 
 Why booking is a button and not automatic: creating an order in Shiprocket can
