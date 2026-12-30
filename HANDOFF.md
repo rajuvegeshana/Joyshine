@@ -167,10 +167,12 @@ fixed list of types. Worth watching if it is ever abused.
     but **not deployed**. The shipping sum lives in both `store.js` and `pay`, and
     they must agree to the rupee: change one, change and deploy the other.
 
-**The courier is Shadowfax 360** (the owner's choice, 30 December 2026), booked by
-hand on their site while `tracking.courier` is false. Set to `'shadowfax'`, the
-panel books, prints and cancels through `functions/shadowfax`, which practises
-until `SFX_LIVE` is `yes`. Shadowfax forgets an order number after five minutes
+**The courier is Shadowfax 360** (the owner's choice, 30 December 2026). Since that
+day `tracking.courier` is `'shadowfax'` and `SFX_LIVE` is `yes`, so **the panel's
+Book button orders a real rider and spends the owner's wallet: never press it to
+test**. To practise, the owner removes `SFX_LIVE` and puts the testing token
+back. With `tracking.courier` false the panel goes back to booking by hand on
+their site. Their webhook is not set up yet (`SFX_HOOK_TOKEN`). Shadowfax forgets an order number after five minutes
 and would make a second parcel. So a lost answer is asked for again at once, the
 time of an unanswered booking is kept in `shipments.box.asked`, and after four
 minutes the panel makes the owner look in Shadowfax first. (Reserving a tracking

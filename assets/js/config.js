@@ -54,7 +54,7 @@ window.JOYSHINE = {
      enough. `courier` is 'shadowfax', 'shiprocket' or false. It lets the
      panel book parcels and the shop ask for news of them. Leave it false
      until that courier's function is deployed; README section 4c. */
-  tracking: { guest: true, courier: false },
+  tracking: { guest: true, courier: 'shadowfax' },
 
   /* ---- Money & shipping ------------------------------------ */
   currency: 'INR',
