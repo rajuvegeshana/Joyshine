@@ -61,7 +61,8 @@ function openModal(html, onSave) {
   document.body.appendChild(scrim);
   document.body.classList.add('modal-open');
   scrim.addEventListener('click', e => { if (e.target === scrim) closeModal(); });
-  scrim.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  /* on an open dropdown Escape shuts the list, not the window it is in */
+  scrim.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.tagName !== 'OPTION') closeModal(); });
   if (onSave) scrim._onSave = onSave;
   scrim.addEventListener('click', e => {
     const act = e.target.closest('[data-x]')?.dataset.x;

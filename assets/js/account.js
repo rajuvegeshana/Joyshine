@@ -183,13 +183,13 @@ async function find(ref, phone) {
 const poke = ref => fetch(`${base()}/functions/v1/${window.JOYSHINE.tracking?.courier === 'shadowfax' ? 'shadowfax' : 'ship'}`, { method: 'POST',
   headers: { apikey: CFG().anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'poll', ref }) }).catch(() => {});
 
-/* ---- name and saved addresses ------------------------------
+/* ---- name, mobile and saved addresses ----------------------
    Kept with the account rather than the browser, so they are there
    on the customer's next phone. Held here once read, because the
    order form asks for them every time it opens.
-   Who may read a row is decided by schema-13-customers.sql. */
+   Who may read a row is decided by schema-13-customers.sql; the mobile arrives with schema-15. */
 let saved = null, savedFor = '';
-const clean = row => ({ name: row?.name || user()?.name || '',
+const clean = row => ({ name: row?.name || user()?.name || '', phone: row?.phone || '',
                         addresses: Array.isArray(row?.addresses) ? row.addresses.slice(0, 2) : [] });
 
 async function profile(fresh = false) {
@@ -197,7 +197,7 @@ async function profile(fresh = false) {
   if (!t) return null;
   const id = user().id;
   if (!fresh && saved && savedFor === id) return saved;
-  const r = await fetch(`${base()}/rest/v1/customers?select=name,addresses&user_id=eq.${id}`,
+  const r = await fetch(`${base()}/rest/v1/customers?select=name,phone,addresses&user_id=eq.${id}`,
     { headers: head(t), cache: 'no-store' });
   if (!r.ok) throw Object.assign(new Error('customers ' + r.status), { missing: r.status === 404 });
   saved = clean((await r.json())[0]); savedFor = id;
@@ -209,10 +209,10 @@ async function profile(fresh = false) {
 async function saveProfile(change) {
   const now = await profile(true);
   if (!now) return null;
-  const next = change({ name: now.name, addresses: [...now.addresses] });
-  const r = await fetch(`${base()}/rest/v1/customers?on_conflict=user_id&select=name,addresses`, { method: 'POST',
+  const next = change({ name: now.name, phone: now.phone, addresses: [...now.addresses] });
+  const r = await fetch(`${base()}/rest/v1/customers?on_conflict=user_id&select=name,phone,addresses`, { method: 'POST',
     headers: { ...head(await token()), Prefer: 'resolution=merge-duplicates,return=representation' },
-    body: JSON.stringify({ user_id: user().id, name: next.name, addresses: next.addresses }) });
+    body: JSON.stringify({ user_id: user().id, name: next.name, phone: next.phone, addresses: next.addresses }) });
   if (!r.ok) throw new Error('customers ' + r.status);
   saved = clean((await r.json())[0]); savedFor = user().id;
   return saved;

@@ -192,6 +192,11 @@ lost is looked up before anything is paid again.
 Why WhatsApp sign-in sends a code back: see the top of `functions/wa/index.ts`.
 A WhatsApp account and an email account are separate, even for one person.
 
+15. `schema-15-customer-phone.sql` — an optional mobile number on a customer's
+    profile. It is never checked by a code, so it proves nothing about who they
+    are. **Run it before publishing pages that ask for it.** Email is the only
+    sign-in (the owner's choice, 30 December 2026); WhatsApp and Google stay off.
+
 They are all safe to re-run. The panel checks which are in place: **Publish →
 Database setup → Check which are in place.**
 
@@ -409,6 +414,11 @@ All four have already cost time once.
   the lookup misses, `old` falls back to `{}`, and every price, stock and SKU
   in that row is blanked. The customer sees their prices vanish on a rename.
   This is exactly what happened, and the line is commented in `wireChange`.
+- **Dropdowns are themed in `assets/css/select.css`**, for the shop and the
+  panel together. They are still real `<select>` boxes (`appearance:
+  base-select`), so nothing else had to change. A browser too old for it shows
+  its own list. While a list is open, key presses come from the `<option>`, so
+  anything that closes on Escape has to ignore those.
 - **`--c-primary-pale` is not a token.** It appears nowhere in `themes.css`, so
   `var(--c-primary-pale, #f0f0ff)` silently applies the pale fallback in every
   theme, including dark — white chip text on a pale chip, i.e. invisible. The

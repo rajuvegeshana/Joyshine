@@ -1,0 +1,63 @@
+/* ===========================================================
+   DROPDOWNS — shared by the shop and the panel.
+   These are still real <select> boxes, so the keyboard, screen
+   readers and every script that reads .value carry on working.
+   Only the look is ours. A browser too old for this shows its
+   own list instead, which is why everything sits in @supports.
+   The shop and the panel name their colours differently, so each
+   value falls back from one set of names to the other.
+   =========================================================== */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+
+  select {
+    --p-bg: var(--surface, var(--c-surface));
+    --p-ink: var(--ink-strong, var(--c-text));
+    --p-quiet: var(--ink-quiet, var(--c-text-3));
+    --p-line: var(--line-strong, var(--c-line-strong));
+    --p-on: var(--brand, var(--c-primary));
+    display: inline-flex; align-items: center; justify-content: space-between; gap: .6rem;
+    min-width: 0; max-width: 100%; text-align: start; cursor: pointer;
+    white-space: nowrap; overflow: hidden;
+  }
+  select:disabled { cursor: not-allowed; opacity: .6; }
+
+  /* drawn with borders so it takes the text colour of any theme */
+  select::picker-icon {
+    content: ''; flex: none; width: .45em; height: .45em; margin: -.2em .15em 0 0;
+    border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; opacity: .7;
+  }
+  select:open::picker-icon { rotate: 225deg; margin-top: .25em; }
+
+  ::picker(select) {
+    /* labels in the shop are small capitals; the list must not inherit that */
+    font-family: var(--font-body, inherit); font-size: .92rem; letter-spacing: normal; text-transform: none;
+    background: var(--p-bg); color: var(--p-ink);
+    border: var(--border-w) solid var(--p-line);
+    border-radius: min(var(--r-s, var(--r-base)), 16px);
+    box-shadow: var(--shadow-2);
+    padding: .35rem; margin-block: .35rem;
+    /* its natural width, so near an edge it swings to the other side instead of squeezing */
+    width: max-content; min-width: anchor-size(self-inline); max-width: min(26rem, calc(100vw - 1.5rem));
+    max-height: min(20rem, 60vh); overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: var(--p-line) transparent;
+  }
+
+  select option {
+    display: flex; align-items: center; gap: .55rem;
+    min-height: 2.6rem; padding: .5rem .75rem; cursor: pointer;
+    border-radius: min(var(--r-s, var(--r-base)), 12px);
+    background: transparent; color: var(--p-ink);
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  select option::checkmark { order: 1; margin-inline-start: auto; content: '✓' / ''; }
+  select option:hover, select option:focus-visible {
+    outline: 0; background: color-mix(in oklab, var(--p-on) 14%, var(--p-bg));
+  }
+  /* a tint, not the full brand colour: in several festival themes the
+     text that sits on that colour is too faint to read at this size */
+  select option:checked { background: color-mix(in oklab, var(--p-on) 24%, var(--p-bg)); font-weight: 600; }
+  /* the chosen row still has to show where the keyboard is */
+  select option:checked:focus-visible { outline: 2px solid var(--p-on); outline-offset: -2px; }
+  select option:disabled { color: var(--p-quiet); cursor: not-allowed; }
+}

@@ -806,22 +806,28 @@ const addrText = a => [[a.flat, a.bldg, a.floor && a.floor + ' floor'].filter(Bo
   [a.addr, a.area].filter(Boolean).join(', '), a.mark && 'Landmark: ' + a.mark,
   [a.city, a.pin].filter(Boolean).join(' '), a.state].filter(Boolean);
 
-/* `edit` is '' to read, 'name', 'new', or the id of an address */
+/* `edit` is '' to read, 'hello' on a first visit, 'name', 'new', or the id of an address */
 function profileBox(p, edit = '') {
   const field = (id, label, val, more = '', req = false) =>
     `<label class="field"><span>${label}${req ? ' <i>*</i>' : ''}</span><input id="${id}" type="text" value="${esc(val || '')}" ${more}><u></u></label>`;
-  const a = edit === 'new' ? { name: p.name } : p.addresses.find(x => x.id === edit);
+  const a = edit === 'new' ? { name: p.name, phone: p.phone } : p.addresses.find(x => x.id === edit);
   const names = ['Home', 'Work', 'Other'];
   const label = a?.label || names.find(n => !p.addresses.some(x => x.label === n)) || 'Other';
 
   return `
-    ${edit === 'name' ? `<form class="order" id="nameForm" novalidate>
-        ${field('a_myname', 'Your name', p.name, 'maxlength="80" autocomplete="name"', true)}
-        <div class="you__acts"><button class="btn btn--pay btn--sm" type="submit">Save name</button>
-          <button class="btn btn--ghost btn--sm" type="button" data-you="">Cancel</button></div>
+    ${edit === 'name' || edit === 'hello' ? `<form class="order" id="nameForm" novalidate>
+        ${edit === 'hello' ? '<p><b>A little about you</b></p>' : ''}
+        <p class="quiet">We fill these in for you when you order. Both are optional.</p>
+        <div class="row2">
+          ${field('a_myname', 'Your name', p.name, 'maxlength="80" autocomplete="name"')}
+          ${field('a_myphone', 'Mobile number (optional)', p.phone, 'maxlength="16" inputmode="tel" autocomplete="tel" placeholder="98765 43210"')}
+        </div>
+        <div class="you__acts"><button class="btn btn--pay btn--sm" type="submit">Save details</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-you="">${edit === 'hello' ? 'Skip for now' : 'Cancel'}</button></div>
       </form>`
     : `<article class="order"><header><div><span class="quiet">Name</span><b>${esc(p.name) || 'Not added yet'}</b></div>
-        <button class="linky" type="button" data-you="name">${p.name ? 'Change' : 'Add'} name</button></header></article>`}
+        <div><span class="quiet">Mobile</span><b>${esc(p.phone) || 'Not added yet'}</b></div>
+        <button class="linky" type="button" data-you="name">${p.name || p.phone ? 'Change' : 'Add'} details</button></header></article>`}
 
     <h3 class="you__h">Saved addresses</h3>
     ${a ? `<form class="order" id="addrForm" novalidate>
@@ -832,9 +838,8 @@ function profileBox(p, edit = '') {
         </div>
         <div class="row2">
           ${field('a_pin', 'PIN code', a.pin, 'maxlength="6" inputmode="numeric" autocomplete="postal-code" placeholder="560001"', true)}
-          ${field('a_area', 'Area / locality', a.area, 'maxlength="80" list="a_areas" autocomplete="off"')}
+          <label class="field"><span>Area / locality</span><select id="a_area"${a.area ? '' : ' disabled'}>${a.area ? `<option>${esc(a.area)}</option>` : '<option value="">Type your PIN first</option>'}</select><u></u></label>
         </div>
-        <datalist id="a_areas"></datalist>
         <div class="row2">
           ${field('a_city', 'City / district', a.city, 'maxlength="60" autocomplete="address-level2"', true)}
           ${field('a_state', 'State', a.state, 'maxlength="60" autocomplete="address-level1"', true)}

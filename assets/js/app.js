@@ -717,14 +717,18 @@ async function findOrder(quiet = false) {
   } catch { if (!quiet && out.isConnected) out.innerHTML = V.empty('Could not look that up', 'Check your connection and try again.'); }
 }
 
-/* ---- name and saved addresses, on the profile page ---- */
+/* ---- name, mobile and saved addresses, on the profile page ---- */
 let youEdit = '';
+/* A new customer is asked once on this device. Skipping counts as an answer. */
+const HELLO = 'joyshine.hello.v1';
 
 async function paintYou(focus = false) {
   let html = '';
   try {
     const p = await window.ACCOUNT.profile();
     if (!p) return;                       // paintOrders sees the same lapsed session and asks
+    const me = window.ACCOUNT.user().id;
+    if (!youEdit && !p.name && !p.phone && !p.addresses.length && S.read(HELLO, '') !== me) { youEdit = 'hello'; S.write(HELLO, me); }
     html = V.profileBox(p, youEdit);
   } catch (e) {
     /* until schema-13 has been run there is nowhere to save, so offer nothing */
@@ -748,7 +752,11 @@ async function addrPin(fill = true) {
   try { offices = await pinOffices(pin); } catch { return true; }     // offline: take their word for it
   if ($('#a_pin')?.value.trim() !== pin) return null;
   if (!offices?.length) return false;
-  $('#a_areas').innerHTML = offices.map(o => `<option value="${esc(o.Name)}"></option>`).join('');
+  const area = $('#a_area'), was = area.value, names = offices.map(o => o.Name);
+  /* a saved area stays on offer when only opening; under a new PIN it is the wrong one */
+  if (!fill && was && !names.includes(was)) names.unshift(was);
+  area.innerHTML = '<option value="">Pick your locality</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+  area.value = names.includes(was) ? was : ''; area.disabled = false;
   if (fill) {
     $('#a_city').value = offices[0].District || ''; $('#a_state').value = offices[0].State || '';
     ['a_city', 'a_state'].forEach(id => fieldSay(id, true));
@@ -777,9 +785,13 @@ async function saveYou(form, change, done) {
 }
 
 function saveName(form) {
-  const name = $('#a_myname').value.trim(), ok = ORULES.f_name(name);
-  if (ok !== true) { fieldSay('a_myname', 'Your name, please'); return $('#a_myname').focus(); }
-  return saveYou(form, p => ({ ...p, name }), 'Name saved');
+  const name = $('#a_myname').value.trim(), phone = $('#a_myphone').value.trim();
+  /* both may be left empty, but what is typed has to be usable */
+  const n = !name || ORULES.f_name(name) === true || 'At least two letters, or leave it empty';
+  const m = !phone || ORULES.f_phone(phone) === true || 'A 10-digit Indian mobile number, or leave it empty';
+  fieldSay('a_myname', n); fieldSay('a_myphone', m);
+  if (n !== true || m !== true) return $(n !== true ? '#a_myname' : '#a_myphone').focus();
+  return saveYou(form, p => ({ ...p, name, phone }), 'Details saved');
 }
 
 async function saveAddress(form) {
@@ -819,7 +831,9 @@ async function offerSaved() {
   let p = null;
   try { p = await window.ACCOUNT.profile(); } catch {}      // ordering never waits on this
   if (!p) return;
-  if (p.name && !$('#f_name').value) { $('#f_name').value = p.name; validateOrder(false); buildOrderPreview(); }
+  let put = false;
+  [['#f_name', p.name], ['#f_phone', p.phone]].forEach(([at, v]) => { if (v && !$(at).value) { $(at).value = v; put = true; } });
+  if (put) { validateOrder(false); buildOrderPreview(); }
   if (!p.addresses.length) return;
   const now = F(), same = p.addresses.find(a => a.pin === now.pin && a.flat === now.flat && a.addr === now.addr);
   box.innerHTML = V.savedPicks(p.addresses, same?.id); box.hidden = now.mode !== 'Delivery';
@@ -1834,7 +1848,8 @@ async function boot() {
       if (e.target.matches('[data-wacode]')) return waCheck(e.target.value);
       return e.target.matches('[data-signcode]') ? checkCode(e.target.value) : askCode(e.target.value);
     }
-    if (e.key === 'Escape') closePanels();
+    /* on an open dropdown Escape shuts the list, not the form behind it */
+    if (e.key === 'Escape' && e.target.tagName !== 'OPTION') closePanels();
     if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); openSearch(); }
   });
 }
