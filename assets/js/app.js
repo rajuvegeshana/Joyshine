@@ -535,10 +535,7 @@ function paintCart(pop = true) {
          </form>
          <p class="codesay" id="codeSay" role="alert">${esc(codeNote)}</p>`}
     <div class="totals">
-      <div><span>Subtotal</span><span class="num">${money(t.sub)}</span></div>
-      ${t.off ? `<div class="free"><span>Code ${esc(t.code)}</span><span class="num">&minus;${money(t.off)}</span></div>` : ''}
-      ${t.saved ? `<div class="free"><span>Bulk savings</span><span class="num">&minus;${money(t.saved)}</span></div>` : ''}
-      <div><span>Shipping</span><span class="num ${t.free ? 'free' : ''}">${t.free ? 'Free' : money(t.ship)}</span></div>
+      ${sumLines(t)}
       ${!t.free ? `<div><span class="quiet">Free above ${money(CFG.shipping.freeAbove)}</span><span class="quiet num">${money(CFG.shipping.freeAbove - t.sub)} to go</span></div>` : ''}
       <div class="grand"><span>Total</span><b class="num">${money(t.grand)}</b></div>
     </div>
@@ -548,6 +545,15 @@ function paintCart(pop = true) {
         : `<button class="btn btn--pay btn--block" id="waCart">${I.check}Place order</button>`}
     </div>`;
   badge(pop);
+}
+
+/* The cart and the order form show the same sum, line by line. `sub` already
+   has the bulk discount taken off, so it goes back on for the lines to add up. */
+function sumLines(t) {
+  return `<div><span>Subtotal</span><span class="num">${money(t.sub + t.saved)}</span></div>
+      ${t.saved ? `<div class="free"><span>Bulk savings</span><span class="num">&minus;${money(t.saved)}</span></div>` : ''}
+      ${t.off ? `<div class="free"><span>Code ${esc(t.code)}</span><span class="num">&minus;${money(t.off)}</span></div>` : ''}
+      <div><span>Shipping</span><span class="num ${t.free ? 'free' : ''}">${t.free ? 'Free' : money(t.ship)}</span></div>`;
 }
 
 /* ---- discount code --------------------------------------- */
@@ -895,6 +901,7 @@ function waTotal() {
       <b class="num">${money(S.lineTotal(it).net)}</b></div>`;
   }).join('') + giftHTML(t.gift, 'giftOrder');
   $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${money(t.grand)}`;
+  $('#waSums').innerHTML = sumLines(t) + `<div class="grand"><span>Total</span><b class="num">${money(t.grand)}</b></div>`;
   $('#paySend').innerHTML = `${I.bolt}Pay ${money(t.grand)}`;
   $('#waSend').innerHTML = onSite ? `${I.check}Place order for ${money(t.grand)}` : `${I.wa}Open WhatsApp with this order`;
 }
@@ -1049,7 +1056,7 @@ function orderMessage() {
     if (l.off) L.push(`   ${l.off}% bulk discount`);
   });
   if (giftName(t)) L.push('', `Free gift: ${giftName(t)}`);
-  L.push('', `Subtotal: ${money(t.sub)}`);
+  L.push('', `Subtotal: ${money(t.sub + t.saved)}`);
   if (t.saved) L.push(`Bulk savings: -${money(t.saved)}`);
   if (t.off) L.push(`Code ${t.code}: -${money(t.off)}`);
   L.push(`Shipping: ${t.free ? 'Free' : money(t.ship)}`, `*Total: ${money(t.grand)}*`, '');
@@ -1325,7 +1332,7 @@ async function payNow() {
       items: items.map(it => ({ id: it.id, v: it.v, qty: it.qty, note: it.note, opts: it.opts || null })) });
     new window.Razorpay({
       key: o.key, order_id: o.order_id, amount: o.amount, currency: CFG.currency,
-      name: CFG.brand.name, description: `Order ${o.ref}`,
+      name: CFG.brand.name, description: `Order ${o.ref}, ${t.free ? 'free shipping' : `includes ${money(t.ship)} shipping`}`,
       prefill: { name: who.name, contact: who.phone, email: who.email },
       theme: { color: CFG.razorpay.themeColor },
       modal: { ondismiss: ready },
