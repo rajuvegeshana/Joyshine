@@ -19,7 +19,20 @@ Add user, with **Auto Confirm User** ticked.
 
 ---
 
-## The nine screens
+## The two sides
+
+The switch at the top splits the panel in two.
+
+- **Orders & updates**: Dashboard, Notifications, Orders, Requests, Reviews,
+  and your private workshop (Filament, Billing, Money out).
+- **Shop & catalogue**: Products, Occasions, Look, Content & art, Shop &
+  contact, Marketing, Traffic & SEO, Policies and Publish.
+
+Each side remembers the page you left it on. The Publish buttons belong to
+Shop & catalogue. They also stay on the orders side while something is
+waiting to be published.
+
+## The screens
 
 ### Today
 What the shop looks like right now. Which festival is running, what is coming

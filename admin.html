@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/admin.css?v=202612301140">
-<link rel="stylesheet" href="assets/css/select.css?v=202612301140">
+<link rel="stylesheet" href="assets/css/admin.css?v=202612301145">
+<link rel="stylesheet" href="assets/css/select.css?v=202612301145">
 </head>
 <body>
 
@@ -23,33 +23,17 @@
       <span class="brand__t"><b>Joyshine</b><span>Control panel</span></span>
     </div>
 
-    <nav class="nav">
-      <span class="nav-label">Shop</span>
+    <nav class="nav" aria-label="Control panel">
+      <div class="nav__part" data-part="orders">
+      <span class="nav-label">Orders</span>
       <button class="nav-link ad-tab on" data-tab="today">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
-        Dashboard <span class="dot" id="dotToday" hidden></span>
+        Dashboard
       </button>
       <button class="nav-link ad-tab" data-tab="alerts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
         Notifications <span class="ad-count" data-ncount hidden></span>
       </button>
-      <button class="nav-link ad-tab" data-tab="occasions">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>
-        Occasions
-      </button>
-      <button class="nav-link ad-tab" data-tab="look">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z"/></svg>
-        Look
-      </button>
-      <button class="nav-link ad-tab" data-tab="content">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg>
-        Content &amp; art
-      </button>
-      <button class="nav-link ad-tab" data-tab="products">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
-        Products
-      </button>
-      <span class="nav-label">Business</span>
       <button class="nav-link ad-tab" data-tab="orders">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h3l2.2 11a2 2 0 0 0 2 1.6h7a2 2 0 0 0 2-1.6L21.5 7H7"/><circle cx="11" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>
         Orders
@@ -62,6 +46,39 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.6 5.6 6 .7-4.4 4.2 1.2 6L12 16.8 6.6 19.5l1.2-6L3.4 9.3l6-.7z"/></svg>
         Reviews
       </button>
+      <span class="nav-label">Workshop &middot; private</span>
+      <button class="nav-link ad-tab" data-tab="inventory">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg>
+        Filament
+      </button>
+      <button class="nav-link ad-tab" data-tab="billing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+        Billing
+      </button>
+      <button class="nav-link ad-tab" data-tab="expenses">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h18v12H3z"/><path d="M3 11h18"/><path d="M7 15h4"/></svg>
+        Money out
+      </button>
+      </div>
+      <div class="nav__part" data-part="shop" hidden>
+      <span class="nav-label">Catalogue</span>
+      <button class="nav-link ad-tab" data-tab="products">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+        Products
+      </button>
+      <button class="nav-link ad-tab" data-tab="occasions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>
+        Occasions <span class="dot" id="dotDates" hidden></span>
+      </button>
+      <button class="nav-link ad-tab" data-tab="look">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z"/></svg>
+        Look
+      </button>
+      <button class="nav-link ad-tab" data-tab="content">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg>
+        Content &amp; art
+      </button>
+      <span class="nav-label">Shop</span>
       <button class="nav-link ad-tab" data-tab="shop">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h18l-1.5 12.5a2 2 0 0 1-2 1.5h-11a2 2 0 0 1-2-1.5z"/><path d="M8 7a4 4 0 0 1 8 0"/></svg>
         Shop &amp; contact
@@ -78,24 +95,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
         Policies <span class="dot" id="dotLegal" hidden></span>
       </button>
-      <span class="nav-label">Workshop &middot; private</span>
-      <button class="nav-link ad-tab" data-tab="inventory">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg>
-        Filament
-      </button>
-      <button class="nav-link ad-tab" data-tab="billing">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
-        Billing
-      </button>
-      <button class="nav-link ad-tab" data-tab="expenses">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h18v12H3z"/><path d="M3 11h18"/><path d="M7 15h4"/></svg>
-        Money out
-      </button>
-
       <button class="nav-link ad-tab" data-tab="publish">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M12 5l-6 6M12 5l6 6"/></svg>
         Publish
       </button>
+      </div>
     </nav>
 
     <div class="sidebar__foot">
@@ -107,7 +111,11 @@
   <!-- ============ MAIN ============ -->
   <div>
     <header class="topbar">
-      <h1 id="paneTitle">Today</h1>
+      <div class="ad-switch" role="group" aria-label="Part of the panel">
+        <button data-side="orders" aria-pressed="true">Orders &amp; updates <span class="ad-count" data-ncount hidden></span></button>
+        <button data-side="shop" aria-pressed="false">Shop &amp; catalogue</button>
+      </div>
+      <h1 id="paneTitle">Dashboard</h1>
       <div class="ad-undo">
         <button class="ad-btn ad-btn--ghost ad-btn--icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
@@ -584,37 +592,24 @@
 </div>
 
 <!-- ============ MOBILE NAV ============ -->
-<nav class="bottomnav">
-  <button class="nav-link ad-tab on" data-tab="today">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Today</button>
-  <button class="nav-link ad-tab" data-tab="occasions">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>Occasions</button>
-  <button class="nav-link ad-tab" data-tab="products">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Products</button>
-  <button class="nav-link ad-tab" data-tab="orders">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h3l2.2 11a2 2 0 0 0 2 1.6h7a2 2 0 0 0 2-1.6L21.5 7H7"/><circle cx="11" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>Orders</button>
-  <button class="nav-link ad-tab" data-tab="shop">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h18l-1.5 12.5a2 2 0 0 1-2 1.5h-11a2 2 0 0 1-2-1.5z"/><path d="M8 7a4 4 0 0 1 8 0"/></svg>Shop</button>
-  <button class="nav-link ad-tab" data-tab="publish">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M12 5l-6 6M12 5l6 6"/></svg>Publish</button>
-</nav>
+<nav class="bottomnav" id="bottomNav" aria-label="Control panel"></nav>
 
 <div class="ad-toasts" id="toasts" aria-live="polite"></div>
 
-<script src="assets/js/config.js?v=202612301140"></script>
-<script src="assets/js/occasions.js?v=202612301140"></script>
-<script src="assets/js/legal.js?v=202612301140"></script>
-<script src="assets/js/customise.js?v=202612301140"></script>
-<script src="assets/js/cloud.js?v=202612301140"></script>
-<script src="assets/js/products.js?v=202612301140"></script>
+<script src="assets/js/config.js?v=202612301145"></script>
+<script src="assets/js/occasions.js?v=202612301145"></script>
+<script src="assets/js/legal.js?v=202612301145"></script>
+<script src="assets/js/customise.js?v=202612301145"></script>
+<script src="assets/js/cloud.js?v=202612301145"></script>
+<script src="assets/js/products.js?v=202612301145"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="assets/js/icons.js?v=202612301140"></script>
-<script src="assets/js/skin.js?v=202612301140"></script>
-<script src="assets/js/admin-content.js?v=202612301140"></script>
-<script src="assets/js/admin-shop.js?v=202612301140"></script>
-<script src="assets/js/admin-notify.js?v=202612301140"></script>
-<script src="assets/js/stamp.js?v=202612301140"></script>
-<script src="assets/js/admin-catalogue.js?v=202612301140"></script>
-<script src="assets/js/admin.js?v=202612301140"></script>
+<script src="assets/js/icons.js?v=202612301145"></script>
+<script src="assets/js/skin.js?v=202612301145"></script>
+<script src="assets/js/admin-content.js?v=202612301145"></script>
+<script src="assets/js/admin-shop.js?v=202612301145"></script>
+<script src="assets/js/admin-notify.js?v=202612301145"></script>
+<script src="assets/js/stamp.js?v=202612301145"></script>
+<script src="assets/js/admin-catalogue.js?v=202612301145"></script>
+<script src="assets/js/admin.js?v=202612301145"></script>
 </body>
 </html>

@@ -59,6 +59,8 @@ function paintHistory() {
   const pending = window.ADMINX?.pendingProducts?.() || { upserts: [], deletes: [] };
   const hasProducts = pending.upserts.length + pending.deletes.length > 0;
   if (d) d.hidden = !dirty && !hasProducts;
+  /* Publishing belongs to the shop side, but work left unpublished must stay in sight on both */
+  $('.topbar').classList.toggle('has-edits', dirty || hasProducts);
   const pub = $('#btnSave');
   if (pub) {
     /* products don't need a preview step — allow Publish directly when products are staged */
@@ -249,12 +251,12 @@ function paintToday() {
 
   const missing = list.filter(o => o.on && stuck(o));
   $('#missingBox').hidden = !missing.length;
-  $('#dotToday').hidden = !missing.length;   /* nudge on the sidebar */
+  $$('[data-dot=dotDates], #dotDates').forEach(d => { d.hidden = !missing.length; });   /* nudge on the menu */
   $('#missingBox').innerHTML = missing.length
     ? `<h3>${missing.length} switched-on festival${missing.length > 1 ? 's need' : ' needs'} a date</h3>
        <p class="ad-p">These follow the moon, so the date moves every year. They stay switched off
        until you set one — better than the shop re-skinning itself on the wrong week.
-       Open <b>Occasions</b> and fill in the date.</p>
+       Open <b>Occasions</b> under <b>Shop &amp; catalogue</b> and fill in the date.</p>
        <div class="ad-list">${missing.map(o => `<div><b>${o.name}</b>
          <span>no date set for ${YEAR} or later</span></div>`).join('')}</div>`
     : '';
@@ -404,7 +406,7 @@ function paintLegal() {
        <p class="ad-p">The policy pages exist but stay hidden from customers until you add
        ${gaps.map(g => `<b>${g}</b>`).join(', ')}. Only you know these, so nothing has been
        filled in on your behalf.</p>` : '';
-  const dot = $('#dotLegal'); if (dot) dot.hidden = !gaps.length;
+  $$('[data-dot=dotLegal], #dotLegal').forEach(d => { d.hidden = !gaps.length; });
 }
 
 function paintJson() { $('#jsonOut').textContent = JSON.stringify(build(), null, 2); }
@@ -951,6 +953,32 @@ async function pullCloud() {
   } catch { /* offline is fine, the defaults still load */ }
 }
 
+/* ---- the two halves of the panel --------------------------
+   Orders come in all day; the shop is edited now and then. Each half
+   has its own menu and remembers the page you left it on. The phone's
+   bar is copied from the sidebar so the two can never disagree. */
+const lastOn = { orders: 'today', shop: 'products' };
+const sideOf = tab => $(`.nav__part [data-tab="${tab}"]`)?.closest('[data-part]').dataset.part || 'orders';
+$$('.nav__part').forEach(p => {
+  const c = p.cloneNode(true);
+  c.className = 'bottomnav__part';
+  /* the bell is already at the top of a phone screen */
+  $$('.nav-label, [data-tab="alerts"]', c).forEach(x => x.remove());
+  $$('[id]', c).forEach(x => { x.dataset.dot = x.id; x.removeAttribute('id'); });
+  $('#bottomNav').append(c);
+});
+function showSide(tab) {
+  const side = sideOf(tab);
+  lastOn[side] = tab;
+  document.body.dataset.on = side;
+  $$('[data-part]').forEach(p => { p.hidden = p.dataset.part !== side; });
+  $$('.ad-switch [data-side]').forEach(b => b.setAttribute('aria-pressed', b.dataset.side === side));
+  /* scrolled by hand: scrollIntoView would move the page as well */
+  const bar = $('#bottomNav'), on = $('.ad-tab.on', bar);
+  if (on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+}
+showSide('today');
+
 document.addEventListener('click', e => {
   /* the catalogue, orders, requests, reviews and offers panes handle
      their own buttons; if one of them took the click we are done */
@@ -959,6 +987,11 @@ document.addEventListener('click', e => {
   if (window.ADMINW?.wire(e.target)) return;
   if (window.ADMINN?.wire(e.target)) return;
 
+  const side = e.target.closest('.ad-switch [data-side]');
+  if (side) {
+    if (document.body.dataset.on !== side.dataset.side) $(`.nav__part [data-tab="${lastOn[side.dataset.side]}"]`).click();
+    return;
+  }
   const tab = e.target.closest('.ad-tab');
   if (tab) {
     const want = tab.dataset.tab;
@@ -966,6 +999,7 @@ document.addEventListener('click', e => {
        the name rather than the element and both stay in step */
     $$('.ad-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === want));
     $$('.ad-pane').forEach(p => p.classList.toggle('on', p.dataset.pane === want));
+    showSide(want);
     const titles = { today: 'Dashboard', alerts: 'Notifications', occasions: 'Occasions', look: 'Look', content: 'Content & art', products: 'Products',
                      inventory: 'Filament', billing: 'Billing', expenses: 'Money out',
                      orders: 'Orders', requests: 'Customer requests', reviews: 'Reviews',

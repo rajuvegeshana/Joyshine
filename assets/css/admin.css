@@ -134,7 +134,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand__t b { font-family: var(--font-heading); font-size: 1rem; letter-spacing: -.02em; }
 .brand__t span { font-size: .78rem; color: var(--c-text-3); }
 
-.nav { display: grid; gap: 4px; }
+.nav__part { display: grid; gap: 4px; }
+.nav__part[hidden] { display: none; }
 .nav-label {
   font-size: .72rem; font-weight: 700; letter-spacing: .08em;
   text-transform: uppercase; color: var(--c-text-3);
@@ -207,6 +208,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   box-shadow: 0 1px 0 rgb(255 255 255 / .2) inset,
               0 6px 18px -6px color-mix(in oklab, var(--c-primary) 70%, transparent);
 }
+/* display above would otherwise beat the hidden attribute */
+.ad-btn[hidden] { display: none; }
 .ad-btn--ghost { --btn-bg: transparent; --btn-line: transparent; }
 .ad-btn--ghost:hover { background: var(--c-surface-3); }
 .ad-btn--warn { --btn-bg: transparent; --btn-fg: var(--c-danger); --btn-line: var(--c-danger); }
@@ -378,12 +381,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .topbar h1 { font-size: 1.05rem; }
   .bottomnav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    display: block; overflow-x: auto; scrollbar-width: none;
     background: var(--c-glass); backdrop-filter: blur(12px);
     border-top: 1px solid var(--c-line);
     padding-bottom: env(safe-area-inset-bottom);
   }
+  /* wide enough that a cut-off icon shows there is more to the side */
+  .bottomnav__part { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(68px, 1fr); }
+  .bottomnav__part[hidden] { display: none; }
   .bottomnav .nav-link {
+    padding: 0 4px; text-align: center; line-height: 1.15;
     flex-direction: column; gap: 3px; min-height: var(--bottomnav-h);
     justify-content: center; font-size: .7rem; font-weight: 600; border-radius: 0;
   }
@@ -1042,3 +1049,29 @@ body.modal-open { overflow: hidden; }
   .ad-nt { flex-wrap: wrap; }
   .ad-nt time { flex-basis: 100%; padding: 0 0 0 46px; }
 }
+
+/* ---- orders on one side, the shop on the other ----------- */
+.ad-switch {
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px;
+  border-radius: 999px; background: var(--c-surface-3); border: 1px solid var(--c-line);
+}
+.ad-switch button {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: none; color: var(--c-text-2); font-weight: 600; font-size: .9rem; white-space: nowrap; cursor: pointer;
+}
+.ad-switch button:hover { color: var(--c-text); }
+.ad-switch button[aria-pressed='true'] { background: var(--c-primary); color: var(--c-on-primary); }
+.ad-switch button:focus-visible { border-radius: 999px; }
+.ad-switch .ad-count { margin: 0; }
+/* on the orders side the bell already says it */
+.ad-switch [aria-pressed='true'] .ad-count { display: none; }
+[data-on='orders'] .topbar:not(.has-edits) :is(.ad-undo, #btnSavePrev, #btnSave) { display: none; }
+/* every page repeats its name below, so on a laptop the title gives its room to the buttons */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .topbar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ad-switch { margin-right: auto; }
+  .topbar .ad-undo { margin-left: 0; }
+  .topbar > .ad-btn:not(.ad-btn--icon) { padding-inline: 14px; }
+}
+@media (max-width: 900px) { .ad-switch { flex: 1 0 100%; } .ad-switch button { padding: 0 8px; } }
