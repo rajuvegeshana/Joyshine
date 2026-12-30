@@ -263,7 +263,54 @@ function lineTotal(it) {
   const off = p.bulk ? bulkOff(it.qty) : 0;
   return { unit, off, gross: unit * it.qty, net: Math.round(unit * it.qty * (1 - off / 100)) };
 }
-function totals(items) {
+
+/* ---- shipping --------------------------------------------
+   The same sum is done again by shipFor() in supabase/functions/pay,
+   which refuses the payment if the two disagree. Change both or neither. */
+const PIN = /^[1-9]\d{5}$/;
+function zoneFor(pin) {
+  let hit = null, len = -1;
+  for (const z of CFG.shipping.zones || []) {
+    const starts = String(z.pins || '').split(/[^0-9]+/).filter(Boolean);
+    for (const s of starts.length ? starts : ['']) if (pin.startsWith(s) && s.length > len) { hit = z; len = s.length; }
+  }
+  return hit;
+}
+/* Pieces nobody has weighed add nothing, so a missing weight can never
+   overcharge a customer. The whole parcel is never less than one box. */
+const gramsOf = items => Math.max(+CFG.shipping.box?.g || 0,
+  items.reduce((g, it) => g + it.qty * (+byId(it.id)?.pack?.g || 0), 0));
+
+function shipFor(sub, grams, to = {}) {
+  const s = CFG.shipping, enough = sub >= s.freeAbove;
+  if (sub === 0 || to.mode === 'Pickup') return { ship: 0 };
+  if (!s.byPin) return { ship: enough ? 0 : s.flat };
+  const slab = +s.slab || 500, slabs = over => Math.max(0, Math.ceil(over / slab));
+  const cost = z => {
+    const first = z ? +z.first || 0 : +s.flat, more = z ? +z.more || 0 : 0;
+    if (!enough) return Math.round(first + slabs(grams - slab) * more);
+    return +s.freeUpTo ? Math.round(slabs(grams - s.freeUpTo) * more) : 0;
+  };
+  if (PIN.test(to.pin || '')) return { ship: cost(zoneFor(to.pin)) };
+  /* no PIN code yet: the lowest it could be, and say that it may change */
+  const all = (s.zones || []).map(cost), low = all.length ? Math.min(...all) : cost(null);
+  return { ship: low, from: all.some(c => c !== low) };
+}
+
+/* how the shop describes its shipping, wherever it does */
+function shipWords() {
+  const s = CFG.shipping, f = (s.zones || []).map(z => +z.first || 0);
+  if (!s.byPin || !f.length) return { short: `Flat ${money(s.flat)} below that`, long: `it is a flat ${money(s.flat)}`, limit: '' };
+  const lo = money(Math.min(...f)), hi = money(Math.max(...f));
+  const kg = s.freeUpTo ? `${+(s.freeUpTo / 1000).toFixed(2)} kg` : '';
+  return { short: lo === hi ? `${lo} below that` : `${lo} to ${hi} below that`,
+           long: `it is ${lo === hi ? lo : `${lo} to ${hi}`} for a parcel up to ${s.slab} g, depending on your PIN code, and a little more if it is heavier`,
+           limit: kg ? ` Free orders heavier than ${kg} pay only for the extra weight.` : '' };
+}
+
+/* `to` is where it goes: { mode, pin }. Left out, it is a delivery to a
+   place we do not know yet. */
+function totals(items, to) {
   let sub = 0, saved = 0;
   items.forEach(it => { const l = lineTotal(it); sub += l.net; saved += l.gross - l.net; });
 
@@ -274,12 +321,13 @@ function totals(items) {
   const off = Math.min(d.off, sub);
   const afterCode = sub - off;
 
-  const free = sub >= CFG.shipping.freeAbove || sub === 0;
-  const ship = free ? 0 : CFG.shipping.flat;
+  const grams = gramsOf(items), { ship, from = false } = shipFor(sub, grams, to);
   return {
-    sub, saved, off, offerWhy: d.why,
+    sub, saved, off, offerWhy: d.why, grams, from,
+    pickup: to?.mode === 'Pickup',
+    toFree: Math.max(0, CFG.shipping.freeAbove - sub),
     code: off ? window.PROMO?.applied?.code : '',
-    ship, free, grand: afterCode + ship,
+    ship, free: ship === 0 && !from, grand: afterCode + ship,
     gift: window.PROMO?.gift(sub) || null,
     count: items.reduce((n, i) => n + i.qty, 0),
   };
@@ -344,7 +392,7 @@ return {
   variantEntry, variantPrice, variantStatus, variantProcessingTime,
   variantImages, variantPhoto, fromPrice,
   key, add, setQty, removeAt, clearCart, toLater, fromLater, inWish, toggleWish,
-  sawProduct, sawSearch, lineTotal, totals, canPay, byWhatsApp, cartByWhatsApp, rail, search, has, POPULAR,
+  sawProduct, sawSearch, lineTotal, totals, shipWords, canPay, byWhatsApp, cartByWhatsApp, rail, search, has, POPULAR,
   get cart() { return cart; }, get wish() { return wish; }, get later() { return later; },
   get recent() { return recent; }, get seen() { return seen; },
 };

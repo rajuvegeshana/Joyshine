@@ -13,7 +13,7 @@ window.ACCOUNT = (() => {
 const CFG = () => window.JOYSHINE.supabase || {};
 const base = () => CFG().url.replace(/\/+$/, '');
 const by = way => !!(window.JOYSHINE.accounts?.[way] && CFG().url && CFG().anonKey);
-const on = () => by('email') || by('google');
+const on = () => by('email') || by('google') || by('whatsapp');
 
 const KEY = 'joyshine.account', PENDING = 'joyshine.account.pending';
 let session = null;
@@ -32,8 +32,11 @@ const head = token => ({ apikey: CFG().anonKey, Authorization: `Bearer ${token |
 
 const user = () => {
   const u = on() && session?.user; if (!u) return null;
-  const m = u.user_metadata || {};
-  return { id: u.id, email: u.email || '', name: m.full_name || m.name || '' };
+  const m = u.user_metadata || {}, wa = u.app_metadata?.wa || '';
+  /* a WhatsApp account has a made-up address that no letter reaches, so it is never shown or filled in */
+  const phone = /^\d{10,15}$/.test(wa) ? wa : '', email = wa ? '' : u.email || '';
+  return { id: u.id, email, phone, name: m.full_name || m.name || '',
+           label: email || (phone ? '+' + phone.replace(/^91(\d{5})(\d{5})$/, '91 $1 $2') : 'WhatsApp') };
 };
 
 /* ---- Google ------------------------------------------------
@@ -100,6 +103,37 @@ async function useCode(email, code) {
   } catch { return 'Could not reach us. Check your connection and try again.'; }
 }
 
+/* ---- WhatsApp ----------------------------------------------
+   They send us a word, we answer with a code, they type it here.
+   Phones often drop a page while another app is open, so what was
+   begun is kept for this tab until it is used or too old. */
+const WAP = 'joyshine.account.wa';
+const waHold = v => { try { v ? sessionStorage.setItem(WAP, JSON.stringify(v)) : sessionStorage.removeItem(WAP); } catch {} };
+function waPending() {
+  try { const w = JSON.parse(sessionStorage.getItem(WAP) || 'null'); return w && by('whatsapp') && Date.now() - w.at < 9e5 ? w : null; } catch { return null; }
+}
+async function askWa(body) {
+  try {
+    const r = await fetch(`${base()}/functions/v1/wa`, { method: 'POST',
+      headers: { apikey: CFG().anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    return r.ok ? d : { error: d.error || 'Something went wrong at our end. Please try again.', over: d.over };
+  } catch { return { error: 'Could not reach us. Check your connection and try again.' }; }
+}
+async function waBegin() {
+  const d = await askWa({ action: 'begin' });
+  if (d.error) return d;
+  const w = { id: d.id, secret: d.secret, link: d.link, at: Date.now() };
+  waHold(w); return w;
+}
+async function waFinish(code) {
+  const w = waPending(); if (!w) return { error: 'That took too long. Please start again.', over: true };
+  const d = await askWa({ action: 'finish', id: w.id, secret: w.secret, code });
+  if (d.error) { if (d.over) waHold(null); return d; }
+  keep(d); waHold(null); return {};
+}
+const waForget = () => waHold(null);
+
 /* A token that is good for the next minute, or '' for a guest. */
 let renewing = null;
 async function token() {
@@ -128,11 +162,26 @@ async function signOut() {
 async function orders() {
   const t = await token();
   if (!t) return null;
-  const r = await fetch(`${base()}/rest/v1/orders?select=ref,created_at,status,channel,paid_at,items,totals,courier,tracking_no,tracking_url,history`
+  /* `journey` and `eta` arrive with schema-14. Asking for them before that is an error. */
+  const more = window.JOYSHINE.tracking?.courier || window.JOYSHINE.tracking?.guest ? ',journey,eta,customer->mode' : '';
+  const r = await fetch(`${base()}/rest/v1/orders?select=ref,created_at,status,channel,paid_at,items,totals,courier,tracking_no,tracking_url,history${more}`
     + `&user_id=eq.${user().id}&order=created_at.desc&limit=100`, { headers: head(t), cache: 'no-store' });
   if (!r.ok) throw new Error('orders ' + r.status);
+  return (await r.json()).map(o => ({ ...o, pickup: o.mode === 'Pickup' }));
+}
+
+/* ---- without an account ------------------------------------
+   null when the pair does not match an order. The answer never says
+   which half was wrong. */
+async function find(ref, phone) {
+  const r = await fetch(`${base()}/rest/v1/rpc/track_order`, { method: 'POST', headers: head(), cache: 'no-store',
+    body: JSON.stringify({ p_ref: ref, p_phone: phone }) });
+  if (!r.ok) throw new Error('track ' + r.status);
   return r.json();
 }
+/* Asks the courier for news. The server decides whether it is too soon. */
+const poke = ref => fetch(`${base()}/functions/v1/ship`, { method: 'POST',
+  headers: { apikey: CFG().anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'poll', ref }) }).catch(() => {});
 
 /* ---- name and saved addresses ------------------------------
    Kept with the account rather than the browser, so they are there
@@ -169,5 +218,5 @@ async function saveProfile(change) {
   return saved;
 }
 
-return { on, by, user, signIn, sendCode, useCode, finish, signOut, token, orders, profile, saveProfile };
+return { on, by, user, signIn, sendCode, useCode, waBegin, waFinish, waPending, waForget, finish, signOut, token, orders, find, poke, profile, saveProfile };
 })();

@@ -40,13 +40,20 @@ window.JOYSHINE = {
   orders: { by: 'website' },
 
   /* ---- Customer accounts -------------------------------------
-     Two ways to sign in; switch on either or both. Leave each off
+     Three ways to sign in; switch on any of them. Leave each off
      until schema-10-accounts.sql has been run and that way has been
      set up in Supabase; see README section 4b.                    */
   accounts: {
     email: true,      /* a code sent to the customer's inbox */
     google: false,
+    whatsapp: false,  /* needs schema-14-courier.sql and the `wa` function */
   },
+
+  /* ---- Following an order -------------------------------------
+     `guest` is the page where an order number and a phone number are
+     enough. `courier` asks the `ship` function for news of a parcel.
+     Leave both off until schema-14-courier.sql has been run.       */
+  tracking: { guest: false, courier: false },
 
   /* ---- Money & shipping ------------------------------------ */
   currency: 'INR',
@@ -54,6 +61,22 @@ window.JOYSHINE = {
   shipping: {
     flat: 79,
     freeAbove: 999,
+
+    /* Off: everyone pays `flat`. On: the first six digits decide. A zone
+       lists how its PIN codes start, the longest match wins, and the zone
+       with no digits is everywhere else. `first` is the parcel up to one
+       slab, `more` is each further slab. Edited in the control panel.  */
+    byPin: false,
+    slab: 500,          /* grams, the step couriers charge in */
+    freeUpTo: 1000,     /* grams; above this a free order pays the extra only. 0 = no limit */
+    box: { g: 500, l: 18, b: 14, h: 8 },   /* a parcel nobody has weighed yet; cm */
+    zones: [
+      { name: 'Bangalore',       pins: '560', first: 79, more: 60 },
+      { name: 'Karnataka',       pins: '56, 57, 58, 59', first: 79, more: 60 },
+      { name: 'South India and Goa', pins: '50, 51, 52, 53, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 403', first: 79, more: 70 },
+      { name: 'North East, Jammu, Kashmir, Ladakh and the islands', pins: '18, 19, 737, 744, 78, 79', first: 109, more: 90 },
+      { name: 'Rest of India',   pins: '', first: 89, more: 80 },
+    ],
   },
 
   /* ---- Bulk pricing tiers -----------------------------------

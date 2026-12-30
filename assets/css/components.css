@@ -250,6 +250,8 @@ html, body { overflow-x: clip; }
 
 .empty { text-align: center; padding: 3rem 1rem; }
 .empty svg { width: 96px; height: 96px; margin: 0 auto 1.1rem; opacity: .85; }
+/* the rule above is for the picture, not for a button's own icon */
+.empty .btn svg { width: 1.1em; height: 1.1em; margin: 0; opacity: 1; }
 .empty h4 { font-family: var(--font-display); font-size: 1.15rem; margin-bottom: .4rem; color: var(--ink-strong); }
 .empty p { color: var(--ink-quiet); font-size: .9rem; max-width: 30ch; margin: 0 auto 1.25rem; }
 

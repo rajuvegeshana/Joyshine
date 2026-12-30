@@ -316,7 +316,7 @@ function trustItems() {
   return [
     [esc(CFG.brand.origin), 'Designed and printed here'],
     ['Made to order', L.dispatchDays ? `Dispatched in ${esc(L.dispatchDays)} working days` : 'Printed after you order'],
-    [`Free over ${money(CFG.shipping.freeAbove)}`, `Flat ${money(CFG.shipping.flat)} below that`],
+    [`Free over ${money(CFG.shipping.freeAbove)}`, S.shipWords().short],
     L.published && L.returnDays ? [`${esc(L.returnDays)}-day returns`, 'On unused shelf items'] : null,
     S.canPay() ? ['UPI, card, netbanking', 'Checkout by Razorpay'] : null,
     ['Ask us on WhatsApp', '<span id="waNumber2"></span>'],
@@ -778,6 +778,16 @@ const day = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month
    <form> because the order form already is one and they cannot nest. */
 function signBox(s = {}) {
   const A = window.ACCOUNT, busy = s.busy ? ' disabled' : '', bad = s.error ? ' aria-invalid="true"' : '';
+  if (s.wa) return `<div class="signbox">
+      <p><b>1.</b> Open WhatsApp and press send. The message is already written.</p>
+      <a class="btn btn--wa" href="${esc(s.wa.link)}" target="_blank" rel="noopener">${I.wa}Open WhatsApp</a>
+      <p><b>2.</b> We answer with a six-digit code. Type it here.</p>
+      <label class="field"><span>Code</span><input data-wacode type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8"${bad}${busy}><u role="alert">${esc(s.error || '')}</u></label>
+      <button class="btn btn--pay" type="button" data-wacheck${busy}>${s.busy ? 'Checking…' : 'Sign in'}</button>
+      <p class="signbox__more"><button class="linky" type="button" data-wastart${busy}>Start again</button>
+        <button class="linky" type="button" data-signother${busy}>Sign in another way</button></p></div>`;
+  const wa = A.by('whatsapp') && !s.sent
+    ? `<button class="btn btn--wa" type="button" data-wastart${busy}>${I.wa}Continue with WhatsApp</button>${A.by('email') ? '' : `<u role="alert">${esc(s.error || '')}</u>`}` : '';
   const email = !A.by('email') ? '' : s.sent
     ? `<p>We sent a code to <b>${esc(s.email)}</b>. If it is not there in a minute, look in spam.</p>
        <label class="field"><span>Code</span><input data-signcode type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"${bad}${busy}><u role="alert">${esc(s.error || '')}</u></label>
@@ -785,10 +795,10 @@ function signBox(s = {}) {
        <p class="signbox__more"><button class="linky" type="button" data-signagain${busy}>Send a new code</button>
          <button class="linky" type="button" data-signother${busy}>Use another email</button></p>`
     : `<label class="field"><span>Email</span><input data-signemail type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" value="${esc(s.email || '')}"${bad}${busy}><u role="alert">${esc(s.error || '')}</u></label>
-       <button class="btn btn--pay" type="button" data-signsend${busy}>${s.busy ? 'Sending…' : 'Email me a code'}</button>`;
+       <button class="btn ${wa ? 'btn--ghost' : 'btn--pay'}" type="button" data-signsend${busy}>${s.busy ? 'One moment…' : 'Email me a code'}</button>`;
   const google = A.by('google') && !s.sent
     ? `<button class="btn ${email ? 'btn--ghost' : 'btn--pay'}" type="button" data-signin>Continue with Google</button>` : '';
-  return `<div class="signbox">${email}${google}</div>`;
+  return `<div class="signbox">${wa}${email}${google}</div>`;
 }
 
 /* the lines of an address, as they would be written on a parcel */
@@ -859,7 +869,7 @@ function account(sign) {
   const u = window.ACCOUNT.user();
   return `<section class="band band--tight wrap">
     <div class="headrow"><div><p class="eyebrow r">Your account</p><h2 class="r" style="--d:60ms">Your profile</h2>
-      ${u ? `<p class="quiet">Signed in as ${esc(u.email)}</p>` : ''}</div>
+      ${u ? `<p class="quiet">Signed in as ${esc(u.label)}</p>` : ''}</div>
       ${u ? '<button class="btn btn--ghost btn--sm" id="acSignOut">Sign out</button>' : ''}</div>
     ${u ? `<div id="acYou" class="you"></div>
       <h3 class="you__h">Your orders</h3>
@@ -867,25 +877,55 @@ function account(sign) {
       : `<div class="empty"><span data-spark>${I.user}</span><h4>Sign in to your profile</h4>
          <p>Follow your orders, and save your address so you only type it once.</p>
          <div data-signplace>${signBox(sign)}</div>
-         <p class="quiet" style="margin-top:1.2rem">Orders placed while signed in appear here. For anything earlier, ask us on WhatsApp.</p></div>`}
+         <p class="quiet" style="margin-top:1.2rem">Orders placed while signed in appear here. ${CFG.tracking?.guest
+           ? 'For any other order, <a class="linky" href="#/track">use its order number</a>.' : 'For anything earlier, ask us on WhatsApp.'}</p></div>`}
   </section>`;
+}
+
+/* ---------- TRACK AN ORDER WITHOUT SIGNING IN ------------- */
+function track(q = {}) {
+  return `<section class="band band--tight wrap">
+    <div class="headrow"><div><p class="eyebrow r">Your order</p><h2 class="r" style="--d:60ms">Track an order</h2>
+      <p class="quiet">Use the order number we gave you and the mobile number you ordered with.</p></div></div>
+    <form class="order trackform" id="trackForm" novalidate>
+      <div class="row2">
+        <label class="field"><span>Order number</span><input id="t_ref" type="text" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="JS-7K2M9Q" value="${esc(q.o || '')}"><u></u></label>
+        <label class="field"><span>Mobile</span><input id="t_phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="98765 43210"><u></u></label>
+      </div>
+      <button class="btn btn--pay" type="submit">Find my order</button>
+    </form>
+    <div id="trackOut" class="orders" aria-live="polite"></div>
+  </section>`;
+}
+
+/* The courier's own updates, newest first. Only the last few are open. */
+const clock = d => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+function journey(o) {
+  const all = [...(o.journey || [])].reverse(); if (!all.length) return '';
+  const li = e => `<li><b>${esc(e.say)}</b><span>${[clock(e.at), e.place].filter(Boolean).map(esc).join(' · ')}</span></li>`;
+  const eta = o.eta && !['delivered', 'cancelled'].includes(o.status) && +new Date(o.eta + 'T23:59:59+05:30') > Date.now();
+  return `<div class="journey">${eta ? `<p class="journey__eta">The courier expects to deliver by <b>${day(o.eta + 'T12:00:00+05:30')}</b></p>` : ''}
+    <ol>${all.slice(0, 3).map(li).join('')}</ol>
+    ${all.length > 3 ? `<details><summary>${all.length - 3} earlier ${all.length === 4 ? 'update' : 'updates'}</summary><ol>${all.slice(3).map(li).join('')}</ol></details>` : ''}</div>`;
 }
 
 /* only an https link is ever made clickable */
 const safeLink = u => { try { return new URL(u).protocol === 'https:' ? u : ''; } catch { return ''; } };
 
 function orderCard(o) {
-  const at = STEPS.findIndex(([k]) => k === o.status);
+  const steps = o.pickup ? STEPS.filter(([k]) => k !== 'shipped').map(([k, l]) => [k, k === 'packed' ? 'Ready to collect' : k === 'delivered' ? 'Collected' : l]) : STEPS;
+  const at = steps.findIndex(([k]) => k === o.status);
   const when = Object.fromEntries((o.history || []).map(h => [h.status, h.at]));
   const link = safeLink(o.tracking_url);
   return `<article class="order">
     <header><div><b class="num">${esc(o.ref)}</b><span class="quiet">${day(o.created_at)}</span></div>
       <span class="order__pay${o.paid_at ? ' on' : ''}">${o.paid_at ? 'Paid' : o.channel === 'whatsapp' ? 'Ordered on WhatsApp' : 'Order placed'}</span></header>
     ${at < 0 ? `<p class="order__off">${o.status === 'cancelled' ? 'This order was cancelled.' : esc(o.status)}</p>`
-      : `<ol class="steps">${STEPS.map(([k, label], i) => `<li class="${i <= at ? 'on' : ''}"${i === at ? ' aria-current="step"' : ''}>
+      : `<ol class="steps${o.pickup ? ' steps--4' : ''}">${steps.map(([k, label], i) => `<li class="${i <= at ? 'on' : ''}"${i === at ? ' aria-current="step"' : ''}>
           <span>${label}</span>${i <= at && when[k] ? `<small class="num">${day(when[k])}</small>` : ''}</li>`).join('')}</ol>`}
     ${o.courier || o.tracking_no || link ? `<p class="order__ship">${[esc(o.courier), o.tracking_no ? `<b class="num">${esc(o.tracking_no)}</b>` : ''].filter(Boolean).join(' · ')}
       ${link ? `<a class="btn btn--ghost btn--sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Track parcel</a>` : ''}</p>` : ''}
+    ${journey(o)}
     <ul>${(o.items || []).map(i => `<li><span>${esc(i.name)} × ${esc(i.qty)}${i.variant ? `<small>${esc(i.variant)}</small>` : ''}</span><b class="num">${money(i.total)}</b></li>`).join('')}
       <li class="order__tot"><span>Total${o.totals?.ship ? ` with ${money(o.totals.ship)} shipping` : ''}</span><b class="num">${money(o.totals?.grand || 0)}</b></li></ul>
     ${o.channel === 'whatsapp' ? `<button class="linky" data-askorder="${esc(o.ref)}">Ask about this order</button>`
@@ -899,7 +939,7 @@ const FAQ = [
     ['How do I order?', () => (S.canPay() ? 'Here on the website. Press Buy now, or fill your cart, then give us your address and pay by UPI, card, wallet or netbanking through Razorpay.'
       : 'Here on the website. Press Order now, or fill your cart, then give us your address and place the order. You pay nothing at that point: we contact you to confirm it and arrange payment.')
       + (window.PRODUCTS.some(S.byWhatsApp) ? ' A few pieces are ordered on WhatsApp instead, and their page says so.' : '')],
-    ['How can I track my order?', () => (window.ACCOUNT.on() ? 'If you were signed in when you ordered, open Your orders from the person icon at the top. ' : '') + 'We send the courier tracking link on WhatsApp the day it ships. Reply to that thread any time for an update.'],
+    ['How can I track my order?', () => (window.ACCOUNT.on() ? 'If you were signed in when you ordered, open Your orders from the person icon at the top. ' : '') + (CFG.tracking?.guest ? 'Otherwise open Track an order at the foot of the page, with your order number and mobile number. ' : '') + 'We send the courier tracking link on WhatsApp the day it ships. Reply to that thread any time for an update.'],
   ]],
   ['Custom printing', [
     ['Can I upload my own design?', 'Yes. Use the Custom Print page, then attach the image in WhatsApp when it opens. A photo or a rough sketch is enough to start.'],
@@ -914,7 +954,7 @@ const FAQ = [
   ]],
   ['Shipping', [
     ['How long does delivery take?', 'Dispatch in 2-4 working days, then two to six days by courier depending on your PIN code.'],
-    ['Do you ship free?', `Yes, above ${money(CFG.shipping.freeAbove)}. Below that it is a flat ${money(CFG.shipping.flat)}.`],
+    ['Do you ship free?', () => `Yes, above ${money(CFG.shipping.freeAbove)}. Below that ${S.shipWords().long}.${S.shipWords().limit} Collecting it yourself is always free.`],
     ['How is it packed?', 'Recycled fill inside a rigid box. Lamps and resin pieces get a second inner box.'],
   ]],
   ['Returns', [
@@ -945,7 +985,7 @@ function about() {
     </div>
     <div class="trust r">
       <div><b>${esc(CFG.brand.origin)}</b><span>Designed and printed here</span></div>
-      <div><b>Free over ${money(CFG.shipping.freeAbove)}</b><span>Flat ${money(CFG.shipping.flat)} below that</span></div>
+      <div><b>Free over ${money(CFG.shipping.freeAbove)}</b><span>${S.shipWords().short}</span></div>
       <div><b>7-day returns</b><span>On unused shelf items</span></div>
       <div><b id="waNumber2"></b><span>WhatsApp us any time</span></div>
     </div>
@@ -1120,7 +1160,7 @@ function missingProduct() {
   </div>` : '');
 }
 
-return { profileBox, savedPicks, account, signBox, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
+return { profileBox, savedPicks, track, account, signBox, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
          reviewBlock, reviewsFor, reviewOne, stars, socialLine, soldCount, pinnedReviews,
          home, shop, product, custom, wishlist, faq, about, engineering,
          searchPage, noResults, notFound, errorPage, missingProduct, lostUnicorn };

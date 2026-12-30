@@ -227,6 +227,35 @@ hold only your own sign-in.
 
 ---
 
+## 4c. Couriers, tracking and WhatsApp sign-in
+
+Each part stays switched off until it is set up, and the shop works without it.
+
+1. Run `supabase/schema-14-courier.sql` in the SQL editor. Then deploy `pay`
+   again: it now works out shipping from the PIN code too.
+2. **Tracking.** Set `tracking.guest: true` in `config.js`. The Track an order
+   page appears in the footer. It shows what the panel knows, with or without
+   Shiprocket.
+3. **Shiprocket.** Deploy `supabase/functions/ship/index.ts` as `ship`, with
+   Verify JWT **off** (it checks the owner itself). In Shiprocket: finish KYC,
+   add the pickup address, make an **API user**, and keep automatic shipping
+   off. In Supabase, Edge Functions, Secrets, add `SHIP_EMAIL` and
+   `SHIP_PASSWORD` (the API user's, not your own) and `SHIP_HOOK_TOKEN`, a long
+   random word. `SHIP_PICKUP` is only needed if there is more than one address.
+   In Shiprocket's webhook page put
+   `https://<project>.supabase.co/functions/v1/ship` and the same word. Then set
+   `tracking.courier: true`.
+4. **WhatsApp sign-in.** Needs the number on Meta's WhatsApp Business Platform.
+   Deploy `supabase/functions/wa/index.ts` as `wa`, Verify JWT **off**, and add
+   the five secrets listed at the top of that file. In Meta, set the webhook to
+   `https://<project>.supabase.co/functions/v1/wa`, field `messages`. Then set
+   `accounts.whatsapp: true`.
+
+Every password, token and secret above goes into Supabase's Secrets page and
+nowhere else.
+
+---
+
 ## 5. The three WhatsApp flows
 
 All three build a message and open `wa.me/<your number>` with it typed out.

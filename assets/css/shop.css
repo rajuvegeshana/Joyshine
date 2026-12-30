@@ -770,6 +770,17 @@ body.no-foot .foot { display: none; }
 .steps li.on { border-color: var(--brand); color: var(--ink); }
 .steps li[aria-current] span { font-weight: 700; color: var(--ink-strong); }
 .steps small { font-size: .7rem; color: var(--ink-quiet); }
+.steps--4 { grid-template-columns: repeat(4, 1fr); }
+.trackform { max-width: 780px; margin-bottom: 1.2rem; }
+.trackform .btn { justify-self: start; }
+.journey { font-size: .88rem; }
+.journey p { margin: 0 0 .7rem; color: var(--ink-soft); }
+.journey ol { list-style: none; margin: 0; padding: 0; }
+.journey li { display: grid; gap: .1rem; padding: 0 0 .8rem 1rem; border-left: 2px solid var(--line-strong); }
+.journey li span { font-size: .78rem; color: var(--ink-quiet); }
+.journey > ol li:first-child { border-color: var(--brand); }
+.journey > ol li:first-child b { color: var(--ink-strong); }
+.journey summary { cursor: pointer; color: var(--ink-soft); padding-bottom: .7rem; }
 .order__ship { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: .9rem; }
 .order ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; font-size: .9rem; }
 .order ul li { display: flex; justify-content: space-between; gap: 1rem; }
@@ -815,12 +826,13 @@ body.no-foot .foot { display: none; }
 @media (max-width: 800px) { .receipt { grid-template-columns: 1fr; } }
 .signbox { display: grid; gap: .8rem; width: min(100%, 22rem); margin: 0 auto; text-align: left; }
 .empty .signbox p, .signbox p { margin: 0; max-width: none; font-size: .9rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.signbox [role=alert]:empty { display: none; }
 .signbox__more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; }
 .wasign { font-size: .9rem; }
 .wasign summary { cursor: pointer; color: var(--ink-soft); }
 .wasign .signbox { margin: .8rem 0 .4rem; }
 @media (max-width: 520px) {
   /* five labels do not fit side by side on a phone */
-  .steps { grid-template-columns: 1fr; gap: .25rem; }
+  .steps, .steps--4 { grid-template-columns: 1fr; gap: .25rem; }
   .steps li { grid-template-columns: 1fr auto; padding: .4rem 0 .4rem .8rem; border-top: 0; border-left: 3px solid var(--line-strong); }
 }

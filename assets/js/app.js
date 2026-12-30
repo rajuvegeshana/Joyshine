@@ -125,6 +125,8 @@ function render() {
       title = CFG.engineering.name + ' · ' + CFG.brand.name; break;
     case 'account':  if (!window.ACCOUNT.on()) { html = V.notFound(); break; }
                      html = V.account(sign); title = 'Your profile · ' + title; break;
+    case 'track':    if (!CFG.tracking?.guest) { html = V.notFound(); break; }
+                     html = V.track(q); title = 'Track an order · ' + title; break;
     case 'faq':      html = V.faq(); title = 'FAQ · ' + title; break;
     case 'privacy':  html = LEGAL.privacy();  title = 'Privacy · ' + CFG.brand.name; break;
     case 'terms':    html = LEGAL.terms();    title = 'Terms · ' + CFG.brand.name; break;
@@ -151,7 +153,9 @@ function render() {
   reveals(view); sparkles();
   const track = $('#stripTrack'); if (track) track.innerHTML += track.innerHTML;
   if (seg[0] === 'custom') setupCustom(q);
+  watching = null;
   if ($('#acOrders')) { paintOrders(); youEdit = ''; paintYou(); }
+  if ($('#trackForm')) $(q.o ? '#t_phone' : '#t_ref').focus({ preventScroll: true });
   if (pdp) syncPdp();
   markNav();
   GA.page(parse().path, title);
@@ -523,7 +527,7 @@ function paintCart(pop = true) {
         <span class="mini__a">${picOf({ id: p.id })}</span>
         <span class="mini__t">${esc(p.name)}<b class="num">${money(p.price)}</b></span></a>`).join('')}</div>` : '');
 
-  const t = S.totals(S.cart);
+  const t = S.totals(S.cart, cartTo());
   const oc = window.PROMO.applied;
   foot.hidden = false;
   foot.innerHTML = `
@@ -536,12 +540,13 @@ function paintCart(pop = true) {
          <p class="codesay" id="codeSay" role="alert">${esc(codeNote)}</p>`}
     <div class="totals">
       ${sumLines(t)}
-      ${!t.free ? `<div><span class="quiet">Free above ${money(CFG.shipping.freeAbove)}</span><span class="quiet num">${money(CFG.shipping.freeAbove - t.sub)} to go</span></div>` : ''}
-      <div class="grand"><span>Total</span><b class="num">${money(t.grand)}</b></div>
+      ${t.toFree ? `<div><span class="quiet">Free above ${money(CFG.shipping.freeAbove)}</span><span class="quiet num">${money(t.toFree)} to go</span></div>` : ''}
+      ${grandLine(t)}
+      ${t.from ? '<p class="quiet">Shipping depends on your PIN code. You see the exact amount before you order.</p>' : ''}
     </div>
     <div style="display:grid;gap:.5rem">
       ${S.cartByWhatsApp(S.cart) ? `<button class="btn btn--wa btn--block" id="waCart">${I.wa}Order on WhatsApp</button>`
-        : S.canPay() ? `<button class="btn btn--pay btn--block" id="payCart">${I.bolt}Pay ${money(t.grand)} with Razorpay</button>`
+        : S.canPay() ? `<button class="btn btn--pay btn--block" id="payCart">${I.bolt}${t.from ? 'Continue to payment' : `Pay ${money(t.grand)} with Razorpay`}</button>`
         : `<button class="btn btn--pay btn--block" id="waCart">${I.check}Place order</button>`}
     </div>`;
   badge(pop);
@@ -549,11 +554,17 @@ function paintCart(pop = true) {
 
 /* The cart and the order form show the same sum, line by line. `sub` already
    has the bulk discount taken off, so it goes back on for the lines to add up. */
+const grandLine = t => `<div class="grand"><span>Total</span><b class="num">${t.from ? 'From ' : ''}${money(t.grand)}</b></div>`;
+/* the PIN code they last ordered to, so the cart can be exact for them too */
+const cartTo = () => ({ mode: 'Delivery', pin: S.read(S.K.buyer, null)?.pin || '' });
+const shipLabel = t => (t.pickup ? 'Collecting it yourself' : 'Shipping');
+const shipCost = t => (t.free ? 'Free' : (t.from ? 'From ' : '') + money(t.ship));
+
 function sumLines(t) {
   return `<div><span>Subtotal</span><span class="num">${money(t.sub + t.saved)}</span></div>
       ${t.saved ? `<div class="free"><span>Bulk savings</span><span class="num">&minus;${money(t.saved)}</span></div>` : ''}
       ${t.off ? `<div class="free"><span>Code ${esc(t.code)}</span><span class="num">&minus;${money(t.off)}</span></div>` : ''}
-      <div><span>Shipping</span><span class="num ${t.free ? 'free' : ''}">${t.free ? 'Free' : money(t.ship)}</span></div>`;
+      <div><span>${shipLabel(t)}</span><span class="num ${t.free ? 'free' : ''}">${shipCost(t)}</span></div>`;
 }
 
 /* ---- discount code --------------------------------------- */
@@ -568,20 +579,20 @@ async function applyCode() {
   catch (e) { codeNote = e.message; }
   paintCart(false);
   if (codeNote) { const el = $('#codeIn'); if (el) { el.value = typed; el.focus(); } return; }
-  const t = S.totals(S.cart);
+  const t = S.totals(S.cart, cartTo());
   if (t.off) toast(`${t.code} applied — you save ${money(t.off)}`, I.check);
 }
 
 /* Ask the shop about the applied code again. True means carry on with
    the total already on screen; false means it changed, or could not be
    checked, and the customer has been told. */
-async function codeStillGood(items) {
+async function codeStillGood(items, to) {
   if (!window.PROMO.applied) return true;
-  const before = S.totals(items).grand;
+  const before = S.totals(items, to).grand;
   let why = '';
   try { why = await window.PROMO.recheck(); }
   catch (e) { toast(e.message, I.info, 6000); return false; }
-  const now = S.totals(items).grand;
+  const now = S.totals(items, to).grand;
   if (why) codeNote = why;
   if (why || now !== before) paintCart(false);
   if (now === before) return true;
@@ -653,19 +664,57 @@ function goSearch(q) {
 }
 
 /* ===== ACCOUNT ============================================ */
-async function paintOrders() {
+async function paintOrders(quiet = false) {
   let html;
   try {
     const list = await window.ACCOUNT.orders();
-    if (!list) return render();           // the session has lapsed: offer to sign in again
+    if (!list) return quiet ? null : render();   // the session has lapsed: offer to sign in again
+    const first = !watching; watch(list, () => paintOrders(true)); if (first) lookAgain();
     html = list.length ? list.map(V.orderCard).join('')
       : V.empty('No orders yet', 'Order while you are signed in and you can follow it from here.',
                 '<a class="btn btn--pay btn--sm" href="#/shop">Explore products</a>');
   } catch {
+    if (quiet) return;                    // what is on screen is still right
     html = V.empty('Could not load your orders', 'Your orders are safe. Check your connection and try again.',
                    '<button class="btn btn--ghost btn--sm" id="acRetry">Try again</button>');
   }
-  const box = $('#acOrders'); if (box) box.innerHTML = html;
+  const box = $('#acOrders'); if (box && box.innerHTML !== html) box.innerHTML = html;
+}
+
+/* ---- news of a parcel, while the page is open ----
+   Asks the courier first, then reads our own copy again. Only for
+   parcels on the road, and only while somebody is looking. */
+let watching = null;
+function watch(list, again) {
+  if (!CFG.tracking?.courier) return;
+  const moving = list.filter(o => o.tracking_no && !['delivered', 'cancelled'].includes(o.status)).slice(0, 5);
+  watching = moving.length ? { refs: moving.map(o => o.ref), again } : null;
+}
+let poked = 0;
+async function lookAgain() {
+  const w = watching; if (!w || document.hidden) return;
+  /* our own copy is cheap to read each minute; the courier is asked less often */
+  if (Date.now() - poked > 6e5) { poked = Date.now(); await Promise.all(w.refs.map(window.ACCOUNT.poke)); }
+  if (watching === w && !document.hidden) w.again();
+}
+setInterval(lookAgain, 60000);
+document.addEventListener('visibilitychange', lookAgain);
+
+async function findOrder(quiet = false) {
+  const ref = $('#t_ref').value.trim().toUpperCase().replace(/\s+/g, ''), phone = $('#t_phone').value.trim(), out = $('#trackOut');
+  if (!quiet) {
+    fieldSay('t_ref', /^[A-Z0-9-]{5,20}$/.test(ref) || 'It looks like JS-7K2M9Q');
+    fieldSay('t_phone', PHONE(phone) || 'The 10-digit number you ordered with');
+    const bad = $('#trackForm [aria-invalid="true"]'); if (bad) return bad.focus();
+    out.innerHTML = '<p class="quiet">Looking for your order…</p>';
+  }
+  try {
+    const o = await window.ACCOUNT.find(ref, phone);
+    if (!out.isConnected) return;
+    const html = o ? V.orderCard(o) : V.empty('We could not find that order', 'Check the order number and use the same mobile number you ordered with.');
+    if (out.innerHTML !== html) out.innerHTML = html;
+    const first = !quiet; watch(o ? [o] : [], () => findOrder(true)); if (first) lookAgain();
+  } catch { if (!quiet && out.isConnected) out.innerHTML = V.empty('Could not look that up', 'Check your connection and try again.'); }
 }
 
 /* ---- name and saved addresses, on the profile page ---- */
@@ -798,6 +847,7 @@ async function useAddress(id) {
 }
 
 function showAccount() {
+  $$('[data-track]').forEach(a => { a.hidden = !CFG.tracking?.guest; });
   $$('[data-acct]').forEach(a => { a.hidden = !window.ACCOUNT.on(); });
 }
 
@@ -811,6 +861,7 @@ function signIn() {
 /* ---- signing in with an emailed code. One state for both places
    the box appears, so a code asked for on one works on the other. */
 let sign = {};
+const wasBegun = window.ACCOUNT.waPending(); if (wasBegun) sign = { wa: wasBegun };
 const EMAIL = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 
 function paintSign(next, focus = true) {
@@ -819,7 +870,7 @@ function paintSign(next, focus = true) {
   if (focus && !sign.busy) {
     /* the box behind an open order form must not take the cursor */
     const root = $('#waPanel').classList.contains('on') ? $('#waPanel') : $('#view');
-    root.querySelector('[data-signcode],[data-signemail]')?.focus();
+    root.querySelector('[data-wacode],[data-signcode],[data-signemail]')?.focus();
   }
 }
 
@@ -845,6 +896,26 @@ async function checkCode(typed) {
   paintSign({ email, at, sent: true, busy: true });
   const error = await window.ACCOUNT.useCode(email, code);
   if (error) return paintSign({ email, at, sent: true, error });
+  signedIn();
+}
+
+async function waStart() {
+  if (sign.busy) return;
+  paintSign({ email: sign.email, busy: true });
+  const w = await window.ACCOUNT.waBegin();
+  paintSign(w.error ? { email: sign.email, error: w.error } : { wa: w });
+}
+async function waCheck(typed) {
+  if (sign.busy) return;
+  const code = typed.replace(/\D/g, ''), wa = sign.wa;
+  if (code.length !== 6) return paintSign({ wa, error: 'Type the six digits from WhatsApp' });
+  paintSign({ wa, busy: true });
+  const r = await window.ACCOUNT.waFinish(code);
+  if (r.error) { if (r.over) toast(r.error, I.info, 6000); return paintSign(r.over ? {} : { wa, error: r.error }); }
+  signedIn();
+}
+
+function signedIn() {
   sign = {};
   waWho();
   if ($('#waPanel').classList.contains('on')) buildOrderPreview();
@@ -885,25 +956,34 @@ function openWA(items, online = false) {
 function waWho() {
   const ask = $('#waAccount'), u = window.ACCOUNT.user();
   ask.hidden = !window.ACCOUNT.on();
-  ask.innerHTML = u ? `<p class="quiet">This order will be saved to ${esc(u.email)}.</p>`
-    : `<details${sign.sent ? ' open' : ''}><summary>Sign in first if you want to track this order here</summary>
+  ask.innerHTML = u ? `<p class="quiet">This order will be saved to ${esc(u.label)}.</p>`
+    : `<details${sign.sent || sign.wa ? ' open' : ''}><summary>Sign in first if you want to track this order here</summary>
        <div data-signplace>${V.signBox(sign)}</div></details>`;
-  if (u) { if (!$('#f_name').value) $('#f_name').value = u.name; if (!$('#f_email').value) $('#f_email').value = u.email; }
+  if (u) { if (!$('#f_name').value) $('#f_name').value = u.name; if (!$('#f_email').value) $('#f_email').value = u.email;
+    if (!$('#f_phone').value && /^91\d{10}$/.test(u.phone)) $('#f_phone').value = u.phone.slice(2); }
   offerSaved();
 }
 
 function waTotal() {
-  const t = S.totals(waItems);
+  const t = S.totals(waItems, F());
   $('#waLines').innerHTML = waItems.map(it => {
     const p = S.byId(it.id), v = S.variantText(p, it.v);
     return `<div class="waline"><span class="line__art">${picOf(it)}</span>
       <span class="waline__t"><b>${esc(p.name)}</b><small>${v ? esc(v) + ' · ' : ''}Quantity ${it.qty}</small></span>
       <b class="num">${money(S.lineTotal(it).net)}</b></div>`;
   }).join('') + giftHTML(t.gift, 'giftOrder');
-  $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${money(t.grand)}`;
-  $('#waSums').innerHTML = sumLines(t) + `<div class="grand"><span>Total</span><b class="num">${money(t.grand)}</b></div>`;
-  $('#paySend').innerHTML = `${I.bolt}Pay ${money(t.grand)}`;
-  $('#waSend').innerHTML = onSite ? `${I.check}Place order for ${money(t.grand)}` : `${I.wa}Open WhatsApp with this order`;
+  waSum();
+}
+
+/* the sums again, without the pictures: the PIN code and "I'll collect"
+   both change them while the form is being filled in */
+function waSum() {
+  const t = S.totals(waItems, F());
+  $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${t.from ? 'from ' : ''}${money(t.grand)}`;
+  $('#waSums').innerHTML = sumLines(t) + grandLine(t);
+  if (sending || paymentOpen) return;               // the buttons are saying what is happening
+  $('#paySend').innerHTML = `${I.bolt}Pay${t.from ? '' : ' ' + money(t.grand)}`;
+  $('#waSend').innerHTML = onSite ? `${I.check}Place order${t.from ? '' : ' for ' + money(t.grand)}` : `${I.wa}Open WhatsApp with this order`;
 }
 
 const F = () => ({
@@ -1045,7 +1125,7 @@ function validateOrder(showAll) {
 }
 
 function orderMessage() {
-  const f = F(), t = S.totals(waItems), L = [];
+  const f = F(), t = S.totals(waItems, f), L = [];
   L.push(`*${CFG.whatsapp.greeting}*`, '');
   waItems.forEach((it, i) => {
     const p = S.byId(it.id), l = S.lineTotal(it);
@@ -1059,7 +1139,7 @@ function orderMessage() {
   L.push('', `Subtotal: ${money(t.sub + t.saved)}`);
   if (t.saved) L.push(`Bulk savings: -${money(t.saved)}`);
   if (t.off) L.push(`Code ${t.code}: -${money(t.off)}`);
-  L.push(`Shipping: ${t.free ? 'Free' : money(t.ship)}`, `*Total: ${money(t.grand)}*`, '');
+  L.push(`${shipLabel(t)}: ${shipCost(t)}`, `*Total: ${money(t.grand)}*`, '');
   L.push(`*${f.mode}*`, f.name || '-', f.phone || '-');
   if (f.email) L.push(f.email);
   if (f.mode === 'Delivery') {
@@ -1071,19 +1151,19 @@ function orderMessage() {
   L.push('', `Sent from ${CFG.brand.name.toLowerCase()} website`);
   return L.join('\n');
 }
-const buildOrderPreview = () => { $('#waPreview').textContent = orderMessage(); };
+const buildOrderPreview = () => { $('#waPreview').textContent = orderMessage(); waSum(); };
 
 let sending = false;
 async function sendOrder() {
   if (sending) return;
   if (!validateOrder(true)) { $('[aria-invalid="true"]')?.focus(); toast('A few fields still need you', I.info); return; }
   sending = true;
-  const good = await codeStillGood(waItems);
+  const good = await codeStillGood(waItems, F());
   sending = false;
   if (!good) { waTotal(); buildOrderPreview(); return; }
   if (onSite) return placeOrder();
   S.write(S.K.buyer, F());
-  const wt = S.totals(waItems);
+  const wt = S.totals(waItems, F());
   recordOrder(waItems, wt, F());
   if (wt.off) window.PROMO.claim();
   GA.event('purchase', { transaction_id: 'WA-' + Date.now().toString(36), currency: CFG.currency,
@@ -1097,7 +1177,7 @@ async function sendOrder() {
 /* No message goes anywhere here, so the saved row is the only trace of
    this order. The customer is thanked only once the database has it. */
 async function placeOrder() {
-  const items = waItems, who = F(), t = S.totals(items), row = orderRow('website', items, t, who), pics = items.map(picOf);
+  const items = waItems, who = F(), t = S.totals(items, who), row = orderRow('website', items, t, who), pics = items.map(picOf);
   sending = true; $('#waSend').disabled = true; $('#waSend').textContent = 'Placing your order…';
   const saved = await window.CATALOGUE.placeOrder(row, attempt);
   sending = false; waTotal(); validateOrder(false);
@@ -1322,9 +1402,9 @@ async function payNow() {
   const ready = () => { paymentOpen = false; waTotal(); validateOrder(false); };
   paymentOpen = true; btn.disabled = true; btn.textContent = 'Opening payment…';
   try {
-    if (!await codeStillGood(items)) return ready();
+    if (!await codeStillGood(items, who)) return ready();
     S.write(S.K.buyer, who);
-    const t = S.totals(items), row = orderRow('razorpay', items, t, who), pics = items.map(picOf);
+    const t = S.totals(items, who), row = orderRow('razorpay', items, t, who), pics = items.map(picOf);
     const [, token] = await Promise.all([
       loadRazorpay().catch(() => { rzp = null; throw new Error('Could not open the payment page. Check your connection and try again.'); }),
       window.ACCOUNT.token()]);
@@ -1332,7 +1412,7 @@ async function payNow() {
       items: items.map(it => ({ id: it.id, v: it.v, qty: it.qty, note: it.note, opts: it.opts || null })) });
     new window.Razorpay({
       key: o.key, order_id: o.order_id, amount: o.amount, currency: CFG.currency,
-      name: CFG.brand.name, description: `Order ${o.ref}, ${t.free ? 'free shipping' : `includes ${money(t.ship)} shipping`}`,
+      name: CFG.brand.name, description: `Order ${o.ref}, ${t.pickup ? 'you collect it' : t.free ? 'free shipping' : `includes ${money(t.ship)} shipping`}`,
       prefill: { name: who.name, contact: who.phone, email: who.email },
       theme: { color: CFG.razorpay.themeColor },
       modal: { ondismiss: ready },
@@ -1373,7 +1453,9 @@ function donePage({ icon, title, lede, row, pics, ref, track, pay, tab, sure = t
     <h2>${title}</h2>
     <p class="done__ref">Order number <b class="num">${esc(ref)}</b></p>
     <p class="lede">${lede}</p>
-    ${track ? '<a class="btn btn--pay" href="#/account">Track this order</a>' : '<p class="quiet">Please save this order number. You will need it if you contact us.</p>'}
+    ${track ? '<a class="btn btn--pay" href="#/account">Track this order</a>' : CFG.tracking?.guest
+      ? `<a class="btn btn--pay" href="#/track?o=${encodeURIComponent(ref)}">Track this order</a><p class="quiet">Please save this order number. You need it, with your mobile number, to track the order.</p>`
+      : '<p class="quiet">Please save this order number. You will need it if you contact us.</p>'}
     </div>
     <div class="receipt">
       <div class="receipt__side"><article class="order">
@@ -1385,7 +1467,7 @@ function donePage({ icon, title, lede, row, pics, ref, track, pay, tab, sure = t
         <div class="totals">
           ${sum('Subtotal', money(t.sub))}
           ${t.off ? sum(`Code ${esc(t.code)}`, '&minus;' + money(t.off), 'free') : ''}
-          ${sum('Shipping', t.ship ? money(t.ship) : 'Free')}
+          ${sum(pickup ? 'Collecting it yourself' : 'Shipping', t.ship ? money(t.ship) : 'Free')}
           <div class="grand"><span>Total</span><b class="num">${money(t.grand)}</b></div>
         </div>
       </article>
@@ -1446,7 +1528,7 @@ function orderRow(channel, items, totals, buyer) {
                note: it.note || '', options: it.opts || null, unit: l.unit, total: l.net };
     }),
     totals: { sub: totals.sub, saved: totals.saved, ship: totals.ship, grand: totals.grand, count: totals.count,
-              code: totals.code || '', off: totals.off || 0 },
+              code: totals.code || '', off: totals.off || 0, grams: totals.grams },
     customer: customerOf(buyer, giftName(totals)),
   };
 }
@@ -1668,7 +1750,9 @@ async function boot() {
       if (t.closest('[data-signsend]')) return askCode(box.querySelector('[data-signemail]').value);
       if (t.closest('[data-signcheck]')) return checkCode(box.querySelector('[data-signcode]').value);
       if (t.closest('[data-signagain]')) return askCode(sign.email);
-      if (t.closest('[data-signother]')) return paintSign({ email: '' });
+      if (t.closest('[data-signother]')) { window.ACCOUNT.waForget(); return paintSign({ email: '' }); }
+      if (t.closest('[data-wastart]')) return waStart();
+      if (t.closest('[data-wacheck]')) return waCheck(box.querySelector('[data-wacode]').value);
     }
     if (t.closest('#acSignOut')) { window.ACCOUNT.signOut(); render(); toast('Signed out'); return; }
     if (t.closest('#acRetry')) return paintOrders();
@@ -1732,6 +1816,7 @@ async function boot() {
     if (e.target.id === 'customForm') sendCustom();
     if (e.target.id === 'searchForm') goSearch($('#q').value);
     if (e.target.id === 'codeForm') applyCode();
+    if (e.target.id === 'trackForm') findOrder();
     if (e.target.id === 'nameForm') saveName(e.target);
     if (e.target.id === 'addrForm') saveAddress(e.target);
   });
@@ -1744,8 +1829,9 @@ async function boot() {
     }
     if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.id === 'pdpMainImg' && pdp) { e.preventDefault(); openLightbox(); return; }
     /* without this, Enter in the sign-in box would send the order around it */
-    if (e.key === 'Enter' && e.target.matches?.('[data-signemail],[data-signcode]')) {
+    if (e.key === 'Enter' && e.target.matches?.('[data-signemail],[data-signcode],[data-wacode]')) {
       e.preventDefault();
+      if (e.target.matches('[data-wacode]')) return waCheck(e.target.value);
       return e.target.matches('[data-signcode]') ? checkCode(e.target.value) : askCode(e.target.value);
     }
     if (e.key === 'Escape') closePanels();

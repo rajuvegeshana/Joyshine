@@ -161,6 +161,21 @@ fixed list of types. Worth watching if it is ever abused.
    **Run on 29 December 2026.** Without it, the profile page shows orders only. Nobody but the customer
    can read a row, the owner's sign-in included
 
+14. `schema-14-courier.sql` — parcels, the courier's updates, tracking without an
+    account, and WhatsApp sign-in. **Not run live yet** (30 December 2026).
+    Its functions `ship` and `wa` are not deployed yet either, and `pay` must be
+    deployed again before online payment is switched on: the shop's shipping sum
+    now has PIN codes in it, and `store.js` and `pay` must agree to the rupee.
+
+Why booking is a button and not automatic: creating an order in Shiprocket can
+also book a courier and take money, and the box cannot be changed reliably
+afterwards. So nothing goes there until the packed parcel has been weighed.
+`claim_shipment` lets only one press through, and a booking whose answer was
+lost is looked up before anything is paid again.
+
+Why WhatsApp sign-in sends a code back: see the top of `functions/wa/index.ts`.
+A WhatsApp account and an email account are separate, even for one person.
+
 They are all safe to re-run. The panel checks which are in place: **Publish →
 Database setup → Check which are in place.**
 

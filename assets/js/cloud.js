@@ -178,6 +178,18 @@ async function req(method, path, body, retried = false) {
   return r.json().catch(() => null);
 }
 
+/* ---- the shop's own server functions, as the owner ------- */
+async function fn(name, body, retried = false) {
+  if (!signedIn()) throw new Error('Sign in first');
+  let r;
+  try { r = await fetch(`${base()}/functions/v1/${name}`, { method: 'POST', headers: headers(true), body: JSON.stringify(body) }); }
+  catch { throw new Error('Could not reach the server. If you were booking, look at the order again before pressing twice.'); }
+  if ((r.status === 401 || r.status === 403) && !retried && await refresh()) return fn(name, body, true);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || d.message || `That did not work (${r.status})`);
+  return d;
+}
+
 const rows    = path            => req('GET', path);
 /* key: the column that identifies a row. `offers` has no id, only its code. */
 const upsert  = (table, body, key = 'id') => req('POST', `${table}?on_conflict=${key}`, Array.isArray(body) ? body : [body]);
@@ -271,5 +283,5 @@ async function diagnose() {
 
 return { ready, signIn, signOut, refresh, user, signedIn, read, write, diagnose,
          sendRecovery, recoveryInUrl, setPassword,
-         rows, upsert, update, remove, uploadImage };
+         rows, upsert, update, remove, fn, uploadImage };
 })();

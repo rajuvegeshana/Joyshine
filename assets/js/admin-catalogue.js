@@ -388,6 +388,13 @@ function productForm(r) {
         <label class="ad-field"><span>Was (optional)</span><input id="f_was" type="number" min="0" value="${p.was ?? ''}"></label>
         <label class="ad-field"><span>Sort order</span><input id="f_sort" type="number" value="${r.sort ?? 0}"></label>
       </div>
+      <div class="ad-field"><span>Packed, ready to post</span>
+        <div class="ad-tier ad-tier--4">
+          <label><span>Weight (g)</span><input id="f_packg" type="number" min="1" value="${p.pack?.g ?? ''}"></label>
+          <label><span>Length (cm)</span><input id="f_packl" type="number" min="1" value="${p.pack?.l ?? ''}"></label>
+          <label><span>Width (cm)</span><input id="f_packb" type="number" min="1" value="${p.pack?.b ?? ''}"></label>
+          <label><span>Height (cm)</span><input id="f_packh" type="number" min="1" value="${p.pack?.h ?? ''}"></label>
+        </div><i class="ad-hint">One piece in its box, at its heaviest size. Used to work out shipping. Leave blank until you have weighed it.</i></div>
       <label class="ad-field"><span>One-line description</span><textarea id="f_blurb" rows="2">${esc(p.blurb)}</textarea></label>
       <label class="ad-field" style="margin-bottom:0"><span>Story (optional)</span><textarea id="f_story" rows="2">${esc(p.story)}</textarea></label>
     </div>
@@ -870,6 +877,12 @@ function paintPreview() {
     </div>`;
 }
 
+/* only the numbers somebody actually measured */
+function packOf(o) {
+  const got = Object.entries(o).map(([k, v]) => [k, +v]).filter(([, v]) => v > 0);
+  return got.length ? Object.fromEntries(got) : null;
+}
+
 function readForm(r) {
   const g = id => $('#' + id)?.value.trim() ?? '';
   const n = id => { const v = $('#' + id)?.value; return v === '' || v == null ? null : +v; };
@@ -891,6 +904,8 @@ function readForm(r) {
     reviews: r.data?.reviews || [],
   };
   if (n('f_was')) data.was = n('f_was');
+  const pack = packOf({ g: n('f_packg'), l: n('f_packl'), b: n('f_packb'), h: n('f_packh') });
+  if (pack) data.pack = pack;
   if (g('f_story')) data.story = g('f_story');
   if (on('f_quote')) { data.quote = true; data.price = 0; }
   if ($('#f_orderby')?.value) data.orderBy = $('#f_orderby').value;
@@ -1022,12 +1037,86 @@ async function deleteProduct(id) {
 /* ---------- orders --------------------------------------- */
 const STATUSES = ['new', 'printing', 'packed', 'shipped', 'delivered', 'cancelled'];
 
+/* ---- sending a parcel with Shiprocket --------------------
+   Prices are free to ask for. Booking takes money from the owner's
+   Shiprocket wallet, so it is always its own press, says how much,
+   and asks once more. The server refuses a second booking anyway. */
+let SHIPMENTS = {};
+const rupees = n => '₹' + (+n).toFixed(2).replace(/\.00$/, '');
+
+function sendHTML(o) {
+  if (!('journey' in o) || o.customer?.mode === 'Pickup') return '';
+  const s = SHIPMENTS[o.id] || {}, charged = +o.totals?.ship || 0;
+  if (s.state === 'booked') return `<div class="ad-send">
+      <div class="ad-list"><div><b>Booked</b><span>${esc(s.courier)} · ${esc(s.awb)}</span></div>
+        ${s.cost != null ? `<div><b>Courier cost</b><span>${rupees(s.cost)}, the customer paid ${rupees(charged)}</span></div>` : ''}
+        ${s.pickup ? `<div><b>Pickup</b><span>${esc(s.pickup)}</span></div>` : ''}</div>
+      <div class="ad-btns">
+        <button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shlabel">Open the label</button>
+        ${s.pickup ? '' : '<button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shpickup">Ask for pickup</button>'}
+        <button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shlook">Check where it is</button></div></div>`;
+  if (['cancelled', 'delivered', 'shipped'].includes(o.status)) return '';
+  const box = window.JOYSHINE.shipping?.box || {}, one = (o.items || []).length === 1 && +o.items[0].qty === 1
+    ? PRODUCTS.find(p => p.id === o.items[0].id)?.data?.pack : null;
+  const was = s.box || { ...box, ...(one || {}), g: o.totals?.grams || one?.g || box.g };
+  const f = (k, l) => `<label><span>${l}</span><input type="number" min="1" data-sbox="${k}" value="${esc(was[k] ?? '')}"></label>`;
+  return `<div class="ad-send"><b>Send with Shiprocket</b>
+      <p class="ad-p">Weigh and measure the packed parcel first. Couriers charge extra later if the numbers are too small.</p>
+      ${s.note ? `<p class="ad-err">${esc(s.note)}</p>` : ''}
+      <div class="ad-tier ad-tier--4">${f('g', 'Weight (g)')}${f('l', 'Length (cm)')}${f('b', 'Width (cm)')}${f('h', 'Height (cm)')}</div>
+      <div class="ad-btns"><button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shquote">Get courier prices</button>
+        <span class="ad-hint">${o.paid_at ? 'Asking is free.' : 'This order is not marked as paid. Asking is free.'}</span></div>
+      <div data-quotes></div></div>`;
+}
+const parcel = el => Object.fromEntries([...el.querySelectorAll('[data-sbox]')].map(i => [i.dataset.sbox, +i.value]));
+
+async function sendAct(act, t) {
+  const el = t.closest('[data-oid]'), order = el.dataset.oid, was = t.textContent;
+  if (act === 'shbook' && !t.dataset.sure) {
+    el.querySelectorAll('[data-x="shbook"]').forEach(b => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Book'; } });
+    t.dataset.sure = '1'; t.textContent = `Press again to pay ${rupees(t.dataset.rate)}`; return;
+  }
+  /* opened now, because a browser blocks a window that opens after a wait */
+  const win = act === 'shlabel' ? window.open('', '_blank') : null;
+  const all = [...el.querySelectorAll('.ad-send button')]; all.forEach(b => { b.disabled = true; }); t.textContent = 'One moment…';
+  try {
+    if (act === 'shquote') {
+      const box = parcel(el), { couriers } = await CLOUD.fn('ship', { action: 'quote', order, box });
+      el.querySelector('[data-quotes]').innerHTML = `<div class="ad-list">${couriers.map(c => `<div><b>${esc(c.name)}</b>
+        <span>${rupees(c.rate)}${c.days ? ` · about ${esc(c.days)} days` : ''}
+          <button class="ad-btn ad-btn--primary ad-btn--sm" data-x="shbook" data-courier="${esc(c.id)}" data-rate="${esc(c.rate)}">Book</button></span></div>`).join('')}</div>
+        <p class="ad-hint">Booking takes the price from your Shiprocket wallet.</p>`;
+      el.querySelector('[data-quotes]').dataset.box = JSON.stringify(box);
+    } else if (act === 'shbook') {
+      /* the parcel that was priced, whatever has been typed since */
+      const r = await CLOUD.fn('ship', { action: 'book', order, courier: +t.dataset.courier, rate: +t.dataset.rate,
+        box: JSON.parse(el.querySelector('[data-quotes]').dataset.box) });
+      toast(r.already ? 'This was already booked. Nothing more was charged.' : 'Courier booked');
+    } else if (act === 'shlabel') {
+      const { url } = await CLOUD.fn('ship', { action: 'label', order });
+      if (!/^https:\/\//.test(url)) throw new Error('That label has no proper link');
+      if (win) win.location.href = url; else location.href = url;
+    } else if (act === 'shpickup') { const r = await CLOUD.fn('ship', { action: 'pickup', order }); toast('Pickup: ' + r.when); }
+    else if (act === 'shlook') { const r = await CLOUD.fn('ship', { action: 'look', order }); toast(r.found ? 'Up to date' : 'The courier has no news yet'); }
+  } catch (e) {
+    win?.close(); toast(e.message);
+    if (act !== 'shbook') { all.forEach(b => { b.disabled = false; }); t.textContent = was; return; }
+  }
+  if (act === 'shquote') { all.forEach(b => { b.disabled = false; }); t.textContent = was; return; }
+  await paintOrders();
+  $(`[data-oid="${order}"]`)?.classList.add('open');
+}
+
 async function paintOrders() {
   const box = $('#pane-orders');
   if (!box) return;
   if (!inn()) { box.innerHTML = gate('see orders'); return; }
   box.innerHTML = '<div class="ad-card"><p class="ad-empty">Loading…</p></div>';
   const list = await CLOUD.rows('orders?select=*&order=created_at.desc&limit=200') || [];
+  SHIPMENTS = {};
+  if (list[0] && 'journey' in list[0]) {
+    try { (await CLOUD.rows('shipments?select=*&order=updated_at.desc&limit=200') || []).forEach(s => { SHIPMENTS[s.order_id] = s; }); } catch {}
+  }
 
   box.innerHTML = `
     <div class="ad-head"><div><h2>Orders</h2>
@@ -1059,6 +1148,7 @@ async function paintOrders() {
             ${o.customer?.notes ? `<div><b>Notes</b><span>${esc(o.customer.notes)}</span></div>` : ''}
             ${o.payment_id ? `<div><b>Payment id</b><span><code>${esc(o.payment_id)}</code></span></div>` : ''}
           </div>
+          ${sendHTML(o)}
           ${'courier' in o ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-4);margin-top:var(--space-4)">
             <label class="ad-field"><span>Courier</span><input type="text" data-ship="courier" value="${esc(o.courier || '')}"></label>
             <label class="ad-field"><span>Tracking number</span><input type="text" data-ship="tracking_no" value="${esc(o.tracking_no || '')}"></label>
@@ -1177,6 +1267,7 @@ const COLS = ['id','name','category','price','was','tags','blurb','story','photo
   'sizes','materials','has_colours',
   'personalise_label','personalise_max','personalise_example',
   'bulk','quote','hidden','order_by','sort',
+  'packed_g','packed_l','packed_w','packed_h',
   'details_materials','details_dimL','details_dimB','details_dimH','details_sizePreset','details_care','details_production','details_shipping'];
 
 function toRow(r) {
@@ -1196,6 +1287,7 @@ function toRow(r) {
     personalise_example: p.personalise?.placeholder || '',
     bulk: p.bulk ? 'yes' : '', quote: p.quote ? 'yes' : '', hidden: r.hidden ? 'yes' : '', order_by: p.orderBy || '',
     sort: r.sort ?? 0,
+    packed_g: p.pack?.g ?? '', packed_l: p.pack?.l ?? '', packed_w: p.pack?.b ?? '', packed_h: p.pack?.h ?? '',
     details_materials: d.materials || '',
     details_dimL: d.dimL ?? '', details_dimB: d.dimB ?? '', details_dimH: d.dimH ?? '',
     details_sizePreset: d.sizePreset || '',
@@ -1232,6 +1324,8 @@ function fromRow(row) {
   if (yes(row.quote)) { data.quote = true; data.price = 0; }
   const by = String(row.order_by || '').trim().toLowerCase();
   if (by === 'website' || by === 'whatsapp') data.orderBy = by;
+  const pack = packOf({ g: row.packed_g, l: row.packed_l, b: row.packed_w, h: row.packed_h });
+  if (pack) data.pack = pack;
 
   const cells = s => String(s || '').split(';').map(x => x.trim()).filter(Boolean);
   const variants = {};
@@ -1819,6 +1913,7 @@ function wire(t) {
   if (act === 'save') return saveProduct();
   if (act === 'delete') return deleteProduct(editing.id);
 
+  if (/^sh(quote|book|label|pickup|look)$/.test(act)) { sendAct(act, t); return true; }
   if (act === 'oship') {
     const box = t.closest('[data-oid]'), row = {};
     box.querySelectorAll('[data-ship]').forEach(i => { row[i.dataset.ship] = i.value.trim() || null; });

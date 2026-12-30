@@ -34,7 +34,9 @@ rule in the database. The **Razorpay Key Secret** lives in two places only:
 Razorpay's dashboard and Supabase's private Edge Function secrets, where `pay`
 needs it to prove a payment is real (the owner agreed this on 28 December 2026).
 The owner pastes it there. It never goes in a file, the panel, a chat or a
-browser page of ours. Only the Key ID goes in the panel.
+browser page of ours. Only the Key ID goes in the panel. The **Shiprocket API
+password** and **Meta's WhatsApp token and app secret** follow the same rule:
+Supabase's Edge Function secrets, typed there by the owner, and nowhere else.
 
 **Never put a password on `admin.html`.** GitHub Pages serves everything
 publicly; a JavaScript password check is decoration. The panel is safe because

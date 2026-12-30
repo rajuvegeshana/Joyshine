@@ -336,6 +336,16 @@ function paintSettings() {
   $('#rzpKey').value          = getS('razorpay.keyId', '');
   $('#shipFlat').value        = getS('shipping.flat', 0);
   $('#shipFree').value        = getS('shipping.freeAbove', 0);
+  $('#shipFreeKg').value      = getS('shipping.freeUpTo', 0) / 1000;
+  $('#shipByPin').checked     = getS('shipping.byPin', false);
+  const slab = getS('shipping.slab', 500), at = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  $('#shipZones').innerHTML = getS('shipping.zones', []).map((z, i) => `<div class="ad-tier ad-tier--4">
+      <label><span>Zone</span><input type="text" data-z="${i}" data-k="name" value="${at(z.name)}"></label>
+      <label><span>PIN codes starting with</span><input type="text" data-z="${i}" data-k="pins" value="${at(z.pins)}" placeholder="everywhere else"></label>
+      <label><span>First ${slab} g (₹)</span><input type="number" min="0" data-z="${i}" data-k="first" value="${+z.first || 0}"></label>
+      <label><span>Each ${slab} g more (₹)</span><input type="number" min="0" data-z="${i}" data-k="more" value="${+z.more || 0}"></label>
+    </div>`).join('');
+  $$('[data-box]').forEach(el => { el.value = getS('shipping.box.' + el.dataset.box, ''); });
 
   $('#forceOccasion').innerHTML = '<option value="">No — follow the calendar</option>' +
     merged().map(o => `<option value="${o.id}">${o.name}</option>`).join('');
@@ -765,6 +775,14 @@ const LABELS = {
   'razorpay.keyId': 'Razorpay Key ID',
   'shipping.flat': 'Shipping charge',
   'shipping.freeAbove': 'Free shipping above',
+  'shipping.byPin': 'Shipping by PIN code',
+  'shipping.freeUpTo': 'Free shipping weight limit (g)',
+  'shipping.slab': 'Shipping weight step (g)',
+  'shipping.zones': 'Shipping zones',
+  'shipping.box.g': 'Usual parcel weight (g)',
+  'shipping.box.l': 'Usual parcel length (cm)',
+  'shipping.box.b': 'Usual parcel width (cm)',
+  'shipping.box.h': 'Usual parcel height (cm)',
   'marketing.launch.on': 'Launch banner',
   'marketing.launch.product': 'Launch banner product',
   'marketing.launch.eyebrow': 'Launch banner label',
@@ -1027,6 +1045,7 @@ document.addEventListener('click', e => {
       probe('offers', 'offers?select=code&limit=1', 'schema-9-offers.sql'),
       probe('accounts and payments', 'owners?select=user_id&limit=1', 'schema-10-accounts.sql'),
       probe('saved names and addresses', 'customers?select=user_id&limit=1', 'schema-13-customers.sql'),
+      probe('courier and tracking', 'shipments?select=order_id&limit=1', 'schema-14-courier.sql'),
       probe('product_sales', 'product_sales?select=product_id&limit=1', 'schema-5-reviews-sales.sql'),
       probe('reviews.pinned', 'reviews?select=pinned&limit=1', 'schema-5-reviews-sales.sql'),
     ]).then(async rows => {
@@ -1130,6 +1149,15 @@ document.addEventListener('change', e => {
     return;
   }
 
+  if (t.matches('[data-z]')) {
+    const zones = JSON.parse(JSON.stringify(getS('shipping.zones', [])));
+    const k = t.dataset.k;
+    zones[+t.dataset.z][k] = k === 'name' || k === 'pins' ? t.value.trim() : Math.max(0, +t.value || 0);
+    setS('shipping.zones', zones);
+    return;
+  }
+  if (t.matches('[data-box]')) { if (+t.value > 0) setS('shipping.box.' + t.dataset.box, +t.value); return; }
+
   /* bulk tiers */
   if (t.matches('[data-t]')) {
     const tiers = JSON.parse(JSON.stringify(getS('bulk.tiers', CFG.bulk.tiers)));
@@ -1166,6 +1194,12 @@ document.addEventListener('change', e => {
     rzpKey:       () => setS('razorpay.keyId', t.value.trim()),
     shipFlat:     () => setS('shipping.flat', +t.value),
     shipFree:     () => setS('shipping.freeAbove', +t.value),
+    shipFreeKg:   () => setS('shipping.freeUpTo', Math.round(Math.max(0, +t.value || 0) * 1000)),
+    shipByPin:    () => {
+      setS('shipping.byPin', t.checked);
+      /* saved in full, so the payment server and the shop read the same table */
+      ['zones', 'slab', 'freeUpTo', 'box.g'].forEach(k => setS('shipping.' + k, getS('shipping.' + k)));
+    },
   };
   if (map[t.id]) { map[t.id](); paintToday(); if (t.id === 'waNumber') $('#waNumber').value = t.value.replace(/\D/g, ''); }
 });

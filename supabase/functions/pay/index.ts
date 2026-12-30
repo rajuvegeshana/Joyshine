@@ -66,7 +66,16 @@ async function signed(message: string, hex: string, secret: string) {
 
 /* ---- what it costs ---------------------------------------- */
 const DEFAULTS = {
-  shipping: { flat: 79, freeAbove: 999 },
+  shipping: {
+    flat: 79, freeAbove: 999, byPin: false, slab: 500, freeUpTo: 1000, box: { g: 500 },
+    zones: [
+      { pins: '560', first: 79, more: 60 },
+      { pins: '56, 57, 58, 59', first: 79, more: 60 },
+      { pins: '50, 51, 52, 53, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 403', first: 79, more: 70 },
+      { pins: '18, 19, 737, 744, 78, 79', first: 109, more: 90 },
+      { pins: '', first: 89, more: 80 },
+    ],
+  },
   tiers: [{ min: 1, max: 4, off: 0 }, { min: 5, max: 9, off: 5 }, { min: 10, max: 24, off: 10 },
           { min: 25, max: 49, off: 15 }, { min: 50, max: null, off: 20 }],
 };
@@ -112,22 +121,44 @@ function takeOff(o: any, sub: number, now = Date.now()) {
   return Math.min(sub, o.kind === 'amount' ? +o.value : Math.round(sub * +o.value / 100));
 }
 
-export function priceOrder(items: any[], products: any[], settings: any, offer: any, wantsCode: boolean) {
+/* zoneFor() and shipFor() in assets/js/store.js, line for line */
+function zoneFor(zones: any[], pin: string) {
+  let hit: any = null, len = -1;
+  for (const z of zones || []) {
+    const starts = String(z.pins || '').split(/[^0-9]+/).filter(Boolean);
+    for (const s of starts.length ? starts : ['']) if (pin.startsWith(s) && s.length > len) { hit = z; len = s.length; }
+  }
+  return hit;
+}
+function shipFor(s: any, sub: number, grams: number, to: any) {
+  const enough = sub >= +s.freeAbove;
+  if (sub === 0 || to?.mode === 'Pickup') return 0;
+  if (!s.byPin) return enough ? 0 : +s.flat;
+  if (!/^[1-9]\d{5}$/.test(to?.pin || '')) throw new Refuse('Please enter your PIN code again, so we can work out the shipping.');
+  const slab = +s.slab || 500, slabs = (over: number) => Math.max(0, Math.ceil(over / slab));
+  const z = zoneFor(s.zones, to.pin), first = z ? +z.first || 0 : +s.flat, more = z ? +z.more || 0 : 0;
+  if (!enough) return Math.round(first + slabs(grams - slab) * more);
+  return +s.freeUpTo ? Math.round(slabs(grams - s.freeUpTo) * more) : 0;
+}
+
+export function priceOrder(items: any[], products: any[], settings: any, offer: any, wantsCode: boolean, to: any = {}) {
   if (!Array.isArray(items) || !items.length || items.length > 50) throw new Refuse('Your cart is empty.');
-  const ship = { ...DEFAULTS.shipping, ...(settings?.shipping || {}) };
+  const own = settings?.shipping || {};
+  const ship = { ...DEFAULTS.shipping, ...own, box: { ...DEFAULTS.shipping.box, ...(own.box || {}) } };
   const tiers = settings?.bulk?.tiers || DEFAULTS.tiers;
-  let sub = 0, saved = 0, count = 0;
+  let sub = 0, saved = 0, count = 0, weighed = 0;
   const lines = items.map(it => {
     const row = products.find(r => r.id === it.id);
     if (!row || row.hidden || row.data?.hidden) throw new Refuse('Something in your cart is no longer for sale.');
     const p = row.data, l = priceLine(p, it, tiers);
-    sub += l.net; saved += l.gross - l.net; count += l.qty;
+    sub += l.net; saved += l.gross - l.net; count += l.qty; weighed += l.qty * (+p.pack?.g || 0);
     return { id: row.id, name: p.name, qty: l.qty, variant: l.variant, note: text(it.note, 500),
              options: plain(it.opts), unit: l.unit, total: l.net };
   });
   const off = wantsCode ? takeOff(offer, sub) : 0;
-  const post = sub >= +ship.freeAbove || sub === 0 ? 0 : +ship.flat;
-  return { lines, totals: { sub, saved, ship: post, grand: sub - off + post, count, code: off ? offer.code : '', off } };
+  const grams = Math.max(+ship.box.g || 0, weighed);
+  const post = shipFor(ship, sub, grams, to);
+  return { lines, totals: { sub, saved, ship: post, grand: sub - off + post, count, code: off ? offer.code : '', off, grams } };
 }
 
 /* ---- whatever the browser sent, cut to size ---------------- */
@@ -159,7 +190,7 @@ async function create(b: any) {
     code ? db(`offers?select=*&code=eq.${encodeURIComponent(code)}`) : [],
     whoIs(b.token),
   ]);
-  const { lines, totals } = priceOrder(b.items, products, settings?.[0]?.data?.settings, offers?.[0], !!code);
+  const { lines, totals } = priceOrder(b.items, products, settings?.[0]?.data?.settings, offers?.[0], !!code, customer);
   if (Math.round(totals.grand * 100) !== Math.round(+b.expect * 100)) {
     throw new Refuse('A price changed while you were shopping. Please refresh the page and check your total.');
   }

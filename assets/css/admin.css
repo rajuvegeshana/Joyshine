@@ -316,9 +316,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ad-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
 .ad-tiers { display: grid; gap: var(--space-2); }
 .ad-tier { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); align-items: end; }
+.ad-send { display: grid; gap: var(--space-2); margin: var(--space-4) 0; padding: var(--space-4); border: var(--border-w) solid var(--c-line); border-radius: var(--r-base); }
+.ad-send .ad-p { margin: 0; }
+.ad-tier--4 { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .ad-tier span { font-size: .82rem; color: var(--c-text-3); }
-.ad-tier label { display: grid; gap: 4px; }
+.ad-tier label { min-width: 0; display: grid; gap: 4px; }
 .ad-tier input {
+  width: 100%; min-width: 0;
   min-height: 40px; padding: 8px 12px; border-radius: var(--r-base);
   border: var(--border-w) solid var(--c-line-strong); background: var(--c-surface); color: var(--c-text);
 }

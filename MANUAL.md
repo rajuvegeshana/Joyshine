@@ -285,6 +285,26 @@ Open **Details** to add the courier, tracking number and tracking link. If the
 customer was signed in when they ordered, they see these and the status under
 *Your orders* straight away. Otherwise send them on WhatsApp as usual.
 
+### Sending a parcel
+
+Open an order with **Details**. Once Shiprocket is connected:
+
+1. Pack the parcel, weigh it, and type the weight and box size.
+2. Press **Get courier prices**. This is free.
+3. Press **Book** beside a courier, then press again to agree to the price. The
+   price comes out of your Shiprocket wallet.
+4. **Open the label**, print it, and stick it on. Then **Ask for pickup**.
+
+The tracking number fills itself in, and the order moves to shipped and
+delivered by itself as the courier reports it. If you use another courier, type
+its name and tracking number in the boxes underneath, as before.
+
+### Shipping by PIN code
+
+In **Shop & contact**, tick **Work out shipping from the PIN code**. Check every
+price in the table first: they are starting suggestions, not courier quotes.
+Heavier products need their packed weight filled in, under Products.
+
 ### Requests
 Custom print enquiries. Everything they filled in, with the status moving
 through *new → reviewing → quoted → approved → printing → completed*. The file
