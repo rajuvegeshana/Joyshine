@@ -414,6 +414,12 @@ All four have already cost time once.
   the lookup misses, `old` falls back to `{}`, and every price, stock and SKU
   in that row is blanked. The customer sees their prices vanish on a rename.
   This is exactly what happened, and the line is commented in `wireChange`.
+- **Shipping follows the PIN code**, in Shadowfax's own zones. They were read
+  from the rate calculator in its dashboard on 30 December 2026: 697 real PINs,
+  of which our short list of starts puts 669 in the same zone. The same table
+  sits in `config.js` and in `pay`, so a change to one means changing the other
+  and deploying `pay` again. The price above 2 kg uses its usual rate, because
+  the lower one it showed was an introductory offer.
 - **Dropdowns are themed in `assets/css/select.css`**, for the shop and the
   panel together. They are still real `<select>` boxes (`appearance:
   base-select`), so nothing else had to change. A browser too old for it shows

@@ -302,9 +302,9 @@ function shipWords() {
   const s = CFG.shipping, f = (s.zones || []).map(z => +z.first || 0);
   if (!s.byPin || !f.length) return { short: `Flat ${money(s.flat)} below that`, long: `it is a flat ${money(s.flat)}`, limit: '' };
   const lo = money(Math.min(...f)), hi = money(Math.max(...f));
-  const kg = s.freeUpTo ? `${+(s.freeUpTo / 1000).toFixed(2)} kg` : '';
+  const say = g => g < 1000 ? `${g} g` : `${+(g / 1000).toFixed(2)} kg`, kg = s.freeUpTo ? say(s.freeUpTo) : '';
   return { short: lo === hi ? `${lo} below that` : `${lo} to ${hi} below that`,
-           long: `it is ${lo === hi ? lo : `${lo} to ${hi}`} for a parcel up to ${s.slab} g, depending on your PIN code, and a little more if it is heavier`,
+           long: `it is ${lo === hi ? lo : `${lo} to ${hi}`} for a parcel up to ${say(s.slab)}, depending on your PIN code, and a little more if it is heavier`,
            limit: kg ? ` Free orders heavier than ${kg} pay only for the extra weight.` : '' };
 }
 

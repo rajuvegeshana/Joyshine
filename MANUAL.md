@@ -312,9 +312,11 @@ Booked by mistake? **Cancel the booking** works until the rider has collected it
 
 ### Shipping by PIN code
 
-In **Shop & contact**, tick **Work out shipping from the PIN code**. Check every
-price in the table first: they are starting suggestions, not courier quotes.
-Heavier products need their packed weight filled in, under Products.
+The shipping price follows the customer's PIN code. The zones are Shadowfax's,
+and the prices sit a few rupees above what it charges with GST. Change them in
+**Shop & contact**. Untick **Work out shipping from the PIN code** to go back to
+one price for everywhere. Products over 2 kg need their packed weight filled in,
+under Products.
 
 ### Requests
 Custom print enquiries. Everything they filled in, with the status moving

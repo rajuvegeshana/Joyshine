@@ -67,16 +67,20 @@ window.JOYSHINE = {
        lists how its PIN codes start, the longest match wins, and the zone
        with no digits is everywhere else. `first` is the parcel up to one
        slab, `more` is each further slab. Edited in the control panel.  */
-    byPin: false,
-    slab: 500,          /* grams, the step couriers charge in */
-    freeUpTo: 1000,     /* grams; above this a free order pays the extra only. 0 = no limit */
+    byPin: true,
+    slab: 2000,         /* grams, Shadowfax's first step */
+    freeUpTo: 2000,     /* grams; above this a free order pays the extra only. 0 = no limit */
     box: { g: 500, l: 18, b: 14, h: 8 },   /* a parcel nobody has weighed yet; cm */
+    /* The zones are Shadowfax's own, read from its rate calculator on
+       30 December 2026 for 697 PIN codes. It charged 39, 49, 59 and 69 rupees
+       up to 2 kg, plus 18% GST. A few districts straddle two zones, so
+       the odd PIN is one step out. `more` is its usual step to 5 kg,
+       not the introductory offer that was running then. */
     zones: [
-      { name: 'Bangalore',       pins: '560', first: 79, more: 60 },
-      { name: 'Karnataka',       pins: '56, 57, 58, 59', first: 79, more: 60 },
-      { name: 'South India and Goa', pins: '50, 51, 52, 53, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 403', first: 79, more: 70 },
-      { name: 'North East, Jammu, Kashmir, Ladakh and the islands', pins: '18, 19, 737, 744, 78, 79', first: 109, more: 90 },
-      { name: 'Rest of India',   pins: '', first: 89, more: 80 },
+      { name: 'Bangalore', pins: '560', first: 49, more: 15 },
+      { name: 'Near Bangalore, up to about 300 km', pins: '515, 516, 561, 562, 563, 570, 571, 572, 573, 631, 632, 635, 636, 637, 643', first: 59, more: 25 },
+      { name: 'Kerala, Himachal, Jammu, Kashmir, Ladakh, North East and the islands', pins: '17, 18, 19, 67, 68, 69, 737, 744, 78, 79', first: 89, more: 85 },
+      { name: 'Rest of India', pins: '', first: 79, more: 50 },
     ],
   },
 

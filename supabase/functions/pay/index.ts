@@ -67,13 +67,12 @@ async function signed(message: string, hex: string, secret: string) {
 /* ---- what it costs ---------------------------------------- */
 const DEFAULTS = {
   shipping: {
-    flat: 79, freeAbove: 999, byPin: false, slab: 500, freeUpTo: 1000, box: { g: 500 },
+    flat: 79, freeAbove: 999, byPin: true, slab: 2000, freeUpTo: 2000, box: { g: 500 },
     zones: [
-      { pins: '560', first: 79, more: 60 },
-      { pins: '56, 57, 58, 59', first: 79, more: 60 },
-      { pins: '50, 51, 52, 53, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 403', first: 79, more: 70 },
-      { pins: '18, 19, 737, 744, 78, 79', first: 109, more: 90 },
-      { pins: '', first: 89, more: 80 },
+      { pins: '560', first: 49, more: 15 },
+      { pins: '515, 516, 561, 562, 563, 570, 571, 572, 573, 631, 632, 635, 636, 637, 643', first: 59, more: 25 },
+      { pins: '17, 18, 19, 67, 68, 69, 737, 744, 78, 79', first: 89, more: 85 },
+      { pins: '', first: 79, more: 50 },
     ],
   },
   tiers: [{ min: 1, max: 4, off: 0 }, { min: 5, max: 9, off: 5 }, { min: 10, max: 24, off: 10 },
