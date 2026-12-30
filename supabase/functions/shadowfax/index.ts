@@ -143,6 +143,16 @@ const goods = (o: any) => Math.max(1, Math.round((+o.totals?.sub || 0) - (+o.tot
    Without the first two there is no parcel. The third only earns a
    warning: Shadowfax checks all three again when a parcel is booked, and the
    last word is theirs. */
+/* Coverage is set per account, and a refusal names only one missing leg.
+   This says what the account has, for the owner to send to Shadowfax. */
+async function cover() {
+  const from = env('SFX_PIN').trim(), out: Record<string, unknown> = { practice: !live() };
+  await Promise.all(['seller_pickup', 'seller_delivery', 'warehouse_pickup', 'warehouse_return'].map(async s => {
+    const [mine, any] = await Promise.all([`&pincodes=${from}`, '&page=1&count=5'].map(q => sfx('GET', `/v1/clients/serviceability/?service=${s}${q}`)));
+    out[s] = { mine: Array.isArray(mine.d) ? mine.d.flatMap((x: any) => x.services || []) : why(mine.d), examples: Array.isArray(any.d) ? any.d.slice(0, 5) : text(JSON.stringify(any.d), 300) };
+  }));
+  return out;
+}
 async function reaches(pin: string) {
   let warn = '';
   const from = String(home().pincode);
@@ -378,6 +388,7 @@ export async function handle(req: Request) {
     }
 
     if (!await mustBeOwner(req)) return reply(403, { error: 'Sign in to the panel as the owner first.' });
+    if (b?.action === 'cover') return reply(200, await cover());
     if (b?.action === 'quote') {
       const o = await orderOf(b.order), g = gramsOf(b.box); mustBeSendable(o);
       const warn = await reaches(o.customer.pin);
