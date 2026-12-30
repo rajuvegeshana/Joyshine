@@ -138,8 +138,8 @@ const goods = (o: any) => Math.max(1, Math.round((+o.totals?.sub || 0) - (+o.tot
 
 /* Delivering, collecting and bringing back are three separate promises.
    Without the first two there is no parcel. The third only earns a
-   warning: Shadowfax checks it again when a parcel is booked, and its list
-   and its decision have not always agreed. */
+   warning: Shadowfax checks all three again when a parcel is booked, and the
+   last word is theirs. */
 async function reaches(pin: string) {
   let warn = '';
   const from = String(home().pincode);
@@ -205,11 +205,14 @@ async function parcel(awb: string) {
    number. Without it, Shadowfax makes a second parcel after five minutes. */
 async function reserve(id: string) {
   const { ok, d } = await sfx('POST', '/v3/clients/generate_marketplace_awb/', { count: 25 });
-  if (!ok || !d.awb_numbers?.length) throw new Refuse('Shadowfax gave no tracking number: ' + why(d));
-  for (const n of d.awb_numbers) {
+  /* their reply is not laid out the way their guide says */
+  const inside = (x: any): string[] => typeof x === 'string' ? x.split(/[\s,]+/).filter(n => /^SF[A-Z0-9]{4,23}$/i.test(n))
+    : x && typeof x === 'object' ? Object.values(x).flatMap(inside) : [];
+  const free = ok ? inside(d) : [];
+  if (!free.length) throw new Refuse('Shadowfax gave no tracking number. It replied: ' + JSON.stringify(d).slice(0, 240));
+  for (const n of free) {
     /* the same unused numbers are offered to every order; the database lets one have each */
-    if (!/^[A-Za-z0-9]{4,25}$/.test(n)) continue;
-    try { await saveShipment(id, { awb: n }); return n as string; } catch (e) { if (!/23505|duplicate key/.test((e as Error).message)) throw e; }
+    try { await saveShipment(id, { awb: n }); return n; } catch (e) { if (!/23505|duplicate key/.test((e as Error).message)) throw e; }
   }
   throw new Refuse('Shadowfax had no free tracking number. Try again in a minute.');
 }
