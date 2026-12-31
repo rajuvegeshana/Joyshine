@@ -43,8 +43,9 @@ function slide({ cls, eyebrow, title, body, cta, href, list }) {
 
 function slides(launch) {
   const all = shown().filter(pic), tagged = t => all.filter(p => S.has(p, t));
-  const o = window.OCC_NOW, out = launch ? [launch] : [];
-  const used = new Set([CFG.marketing?.launch?.product]);
+  /* New Year has a banner of its own, so the gift one goes back to its usual words */
+  const ny = window.NEWYEAR?.slide(), o = ny ? null : window.OCC_NOW, out = [ny, launch].filter(Boolean);
+  const used = new Set([CFG.marketing?.launch?.product, ...(window.NEWYEAR?.shownInBanner() || [])]);
   const pick = list => { const got = list.filter(p => !used.has(p.id)).slice(0, 3); got.forEach(p => used.add(p.id)); return got; };
 
   const occ = o?.tag ? tagged(o.tag) : [];
@@ -131,8 +132,9 @@ function make() {
     </div></section>`;
 }
 
-function top({ launch, printer, cats }) {
+function top({ launch, printer, cats, fresh = '' }) {
   return `${slides(launch)}
+  ${fresh}
   <section class="wrap hello"><h1 class="r">Creative things for a brighter <em>everyday.</em></h1>
     <p class="r" style="--d:80ms"><span data-origin>${esc(CFG.brand.origin)}</span><span>Printed after you order</span><span>Dispatched in ${esc(CFG.legal?.dispatchDays || '2-4')} working days</span></p></section>
   ${shelves(cats)}

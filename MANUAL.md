@@ -447,3 +447,7 @@ expired — sign in again.
 If the shop looks like it lost your products, it hasn't: when the database is
 unreachable the shop falls back to a built-in copy so customers never see a
 broken page. Run the check to confirm.
+
+## New Year welcome
+
+While the New Year occasion is running (up to 3 January) the shop opens with a six second unicorn and fireworks animation over the softly blurred page, and gets a New Year ribbon, a first banner and a row of new products. The animation leaves by itself (a tap or a scroll skips it), plays each time the shop is opened, and never on the payment, cart or account pages. To stop all of it, switch New Year off under Occasions in the panel. A tap on the ribbon copies the code. The code shown is JOY27 on 1 January, and JOY10 while that one still works; the dates come from Offers.

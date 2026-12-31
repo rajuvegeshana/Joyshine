@@ -80,29 +80,77 @@ function pickGift(id) { try { localStorage.setItem(PICK, id); } catch {} }
 /* What the ribbon may say. Each line comes from something the shop is really
    doing, so it can never announce a sale with nothing reduced. */
 function offers() {
-  const g = giftOffer(); if (!g) return [];
-  const out = [{ text: `<b>Free gift</b> on orders above <b>${money(g.above)}</b>`, live: true }];
+  const g = giftOffer(); if (!g && !window.NEWYEAR?.on()) return [];
+  const out = g ? [{ text: `<b>Free gift</b> on orders above <b>${money(g.above)}</b>`, live: true }] : [];
   const occ = window.OCC_NOW?.name;
   if ((window.PRODUCTS || []).some(p => !p.hidden && !p.quote && p.was > p.price))
     out.unshift({ text: `<b>${occ ? esc(occ) + ' sale' : 'Sale'} is live</b>`, live: true });
+  if (window.NEWYEAR?.on()) out.unshift({ text: `<b>Happy New Year ${window.NEWYEAR.year()}</b> from Joyshine` });
   const free = CFG().shipping?.freeAbove;
   if (free > 0) out.push({ text: `<b>Free delivery</b> above <b>${money(free)}</b>` });
   return out;
 }
 function offerRibbon(list) {
   const el = document.createElement('a');
-  el.className = 'ribbon ribbon--offers'; el.href = '#/shop';
+  const ny = window.NEWYEAR?.on();
+  el.className = 'ribbon ribbon--offers' + (ny ? ' ribbon--ny' : ''); el.href = ny ? '#/shop?tag=new' : '#/shop';
   el.innerHTML = `<i class="ribbon__twinkle" aria-hidden="true"></i><span class="ribbon__lines">${list.map((m, i) =>
     `<span class="ribbon__line${i ? '' : ' on'}"><span>${m.text}</span>${m.live ? '<em>Live</em>' : ''}</span>`).join('')}</span>`;
   document.body.prepend(el);
   document.documentElement.style.setProperty('--ribbon-h', el.offsetHeight + 'px');
   const lines = [...el.querySelectorAll('.ribbon__line')];
-  if (lines.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let at = 0;
+  let at = 0, coupon = null, held = 0;
+  const show = n => { lines[at].classList.remove('on'); at = n; lines[at].classList.add('on'); };
+  if (ny) {
+    el.insertAdjacentHTML('afterbegin', window.NEWYEAR.runner());
+    window.NEWYEAR.code().then(o => { if (o) { coupon = couponLine(el, lines, o, () => { show(0); held = Date.now() + 6000; }); at = 0; } });
+    /* the welcome flies up into the ribbon, so the ribbon answers */
+    addEventListener('ny-land', () => {
+      if (coupon) { show(0); held = Date.now() + 6000; }
+      el.classList.remove('land'); void el.offsetWidth; el.classList.add('land');
+    });
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let last = 0;
   setInterval(() => {
-    if (document.hidden || el.matches(':hover, :focus')) return;
-    lines[at].classList.remove('on'); at = (at + 1) % lines.length; lines[at].classList.add('on');
+    if (lines.length < 2 || document.hidden || Date.now() < held || el.matches(':focus-visible') || (matchMedia('(hover: hover)').matches && el.matches(':hover'))) return;
+    /* with a coupon running, every other turn is the coupon */
+    if (coupon && at) { last = at; show(0); }
+    else show(coupon ? last % (lines.length - 1) + 1 : (at + 1) % lines.length);
   }, 4000);
+}
+
+/* The coupon goes first, and a tap anywhere on the ribbon copies it. */
+function couponLine(el, lines, o, hold) {
+  lines[0].insertAdjacentHTML('beforebegin', `<span class="ribbon__line ribbon__line--code"><span><b class="ribbon__code">${esc(o.code)}</b> ${esc(o.short)}${o.oneDay ? ', <span data-nyleft></span>' : ''}</span>${o.oneDay ? '<em>1 day only</em>' : ''}</span>`);
+  const line = lines[0].previousElementSibling;
+  lines.unshift(line);
+  lines.forEach(l => l.classList.toggle('on', l === line));
+  if (o.oneDay) window.NEWYEAR.countdown(line.querySelector('[data-nyleft]'), o.ends);
+  el.insertAdjacentHTML('beforeend', '<span class="ribbon__said" role="status"></span>');
+  const said = el.querySelector('.ribbon__said');
+  el.removeAttribute('href'); el.tabIndex = 0; el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', `Copy coupon ${o.code}, ${o.line}`);
+  let t;
+  const tap = async () => {
+    hold();
+    const ok = await copy(o.code);
+    said.textContent = ok ? `Coupon ${o.code} copied` : `Type ${o.code} at checkout`;
+    el.classList.remove('said'); void el.offsetWidth; el.classList.add('said');
+    clearTimeout(t); t = setTimeout(() => { el.classList.remove('said'); said.textContent = ''; }, 2400);
+  };
+  el.addEventListener('click', tap);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
+  return line;
+}
+/* Instagram's own browser can refuse the modern way, so there is an old one */
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const i = document.createElement('textarea');
+  i.value = text; i.readOnly = true; i.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.append(i); i.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  i.remove(); return ok;
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
@@ -180,7 +228,7 @@ async function lookup(code) {
   if (o.ends_at && now > +new Date(o.ends_at)) throw new Error('That code has expired');
   if (o.max_uses != null && o.uses >= o.max_uses) throw new Error('That code has been fully claimed');
 
-  return { code: o.code, kind: o.kind, value: +o.value, min: +o.min_spend, label: o.label || '' };
+  return { code: o.code, kind: o.kind, value: +o.value, min: +o.min_spend, label: o.label || '', starts: o.starts_at || '', ends: o.ends_at || '' };
 }
 
 function keep(o) {
@@ -237,9 +285,10 @@ function claim() {
 
 function start() {
   ribbon();
-  welcome();
+  /* one greeting at a time */
+  if (window.NEWYEAR?.on()) window.NEWYEAR.welcome(); else welcome();
   ping();
 }
 
-return { start, gift, pickGift, check, recheck, clear, discount, claim, get applied() { return applied; } };
+return { start, peek: lookup, gift, pickGift, check, recheck, clear, discount, claim, get applied() { return applied; } };
 })();

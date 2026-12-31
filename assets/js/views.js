@@ -238,8 +238,10 @@ const printerBox = () => `<div class="printer r" style="--d:120ms" aria-hidden="
 
 function home() {
   const bright = window.BRIGHT?.on();
+  /* at New Year the new pieces come first, straight under the banner */
+  const fresh = bright && window.NEWYEAR?.on() ? railBlock('New for the New Year', 'Our newest pieces, printed after you order.', window.NEWYEAR.fresh(), '#/shop?tag=new') : '';
   return `
-  ${bright ? window.BRIGHT.top({ launch: launchBanner(), printer: printerBox(), cats: homeCats() }) : `${launchBanner()}
+  ${bright ? window.BRIGHT.top({ fresh, launch: launchBanner(), printer: printerBox(), cats: homeCats() }) : `${launchBanner()}
   <section class="hero wrap">
     <div class="hero__grid">
       <div class="hero__copy">
@@ -271,6 +273,7 @@ function home() {
   ${occasionBanner()}`}
 
   ${CFG.rails.map(r => {
+    if (fresh && (r.kind === 'new' || r.kind === 'festival')) return '';   /* the gifts have a row of their own */
     const list = S.rail(r);
     /* a rail of one or two cards fills a whole band with the same few pieces
        already shown above, which made the page long and repetitive */

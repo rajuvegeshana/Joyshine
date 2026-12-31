@@ -194,3 +194,81 @@
 .foot__social a { width: 40px; height: 40px; display: grid !important; place-items: center; padding: 0 !important; }
 .foot__social svg { width: 22px; height: 22px; }
 @media (max-width: 720px) { .is-bright .foot { background-image: linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--pop-2, var(--accent)) 88%, transparent)); } .is-bright .foot__base { align-items: center; text-align: center; } .is-bright .foot__intro { gap: 1rem; } }
+
+/* ===== New Year (newyear.js) ==============================
+   Midnight purple, gold and the unicorn's own colours. */
+.nyw, .slide--ny, .ribbon--ny {
+  --ny-night: #1a1535; --ny-glow: #5b2a9d; --ny-gold: #fcd21c; --ny-gold-2: #d99a00;
+  --ny-pink: #ff3d8b; --ny-pink-2: #c91f66; --ny-mint: #1fd6a0; --ny-mint-2: #0f9f74;
+  --ny-sky: #5cc4ff; --ny-sky-2: #2b8fd0; --ny-white: #fffdf4;
+}
+.ribbon--ny { background: linear-gradient(90deg, var(--ny-night), var(--ny-glow) 30%, var(--ny-pink-2) 50%, var(--ny-glow) 70%, var(--ny-night)); }
+.ribbon--ny b { color: var(--ny-gold); }
+
+.slide--ny { background: radial-gradient(80% 150% at 80% 40%, var(--ny-glow), var(--ny-night) 72%); color: var(--ny-white); }
+.slide--ny h2 em { font-style: normal; color: var(--ny-gold); }
+.slide--ny .slide__tag { color: var(--ny-gold); opacity: 1; }
+.nysky { position: absolute; z-index: -2; inset: 0;
+  background: radial-gradient(circle, var(--ny-gold) 1.2px, transparent 2px) 0 0 / 88px 61px, radial-gradient(circle, var(--ny-white) 1px, transparent 1.7px) 37px 22px / 131px 47px, radial-gradient(circle, var(--ny-pink) 1.2px, transparent 2px) 61px 9px / 173px 83px;
+  animation: ribbonBlink 4s ease-in-out infinite; }
+.slides .slide--ny .slide__pile i { width: 50%; }
+.slides .slide--ny .slide__horn { position: absolute; z-index: 1; left: 20%; bottom: 4%; width: 62%; height: auto; max-height: 72%; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); animation: brightBob 5s -1s ease-in-out infinite; }
+
+/* the shop stays visible behind, softly blurred. The tint alone is enough to
+   read by where a browser cannot blur */
+.nyw { position: fixed; inset: 0; z-index: 145; overflow: hidden; color: var(--ny-white); background: color-mix(in srgb, var(--ny-night) 58%, transparent); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: nywIn .35s both; transition: background .7s, -webkit-backdrop-filter .7s, backdrop-filter .7s; }
+.nyw.off { background: transparent; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); pointer-events: none; }
+.nyw__sky { transition: opacity .5s; }
+.nyw.off .nyw__sky { opacity: 0; }
+.nyw__sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nyw__in { position: relative; height: 100%; display: grid; align-content: center; justify-items: center; gap: .3rem; padding: 1rem; text-align: center; }
+/* leaving, the whole greeting shrinks up into the ribbon */
+.nyw.off .nyw__in { animation: nywFly .7s cubic-bezier(.6,-.15,.75,.5) both; }
+.nyw p { margin: 0; font-family: 'Bagel Fat One', var(--font-display); line-height: 1.12; -webkit-text-stroke: .2em var(--ny-night); paint-order: stroke fill; stroke-linejoin: round; }
+.nyw__horn { width: clamp(120px, 25vh, 230px); height: auto; filter: drop-shadow(0 12px 18px rgba(0,0,0,.35)); animation: nywRise .8s cubic-bezier(.2,1.25,.4,1) both, brightBob 3s 1s ease-in-out infinite; }
+.nyw .nyw__hi { font-size: clamp(2.3rem, 1.2rem + 5vw, 4.4rem); animation: nywPop .45s .6s both; }
+.ny-playing .consent { visibility: hidden; }
+.nyw .nyw__wish { margin-top: .35rem; padding: .45rem 1.1rem .55rem; border-radius: 16px; background: var(--ny-night); -webkit-text-stroke: 0; max-width: 26ch; font-size: clamp(1.1rem, .95rem + .8vw, 1.6rem); animation: nywPop .45s 1.6s both; }
+.nyw .nyw__code { margin-top: .5rem; padding: .5rem 1.1rem .6rem; border: 3px solid var(--ny-night); border-radius: 18px; background: var(--ny-gold); color: var(--ny-night); -webkit-text-stroke: 0; font-size: clamp(1.02rem, .9rem + .6vw, 1.4rem); rotate: -2deg; animation: nywPop .45s 2s both; }
+.nyw__code b { font-weight: 400; color: var(--ny-pink-2); }
+.nyw__code span { display: block; font-size: .86em; }
+[data-nyleft] { font-variant-numeric: tabular-nums; }
+/* the clock says it on a narrow phone, and the ribbon has one line */
+@media (max-width: 420px) { .ribbon--ny .ribbon__line:has([data-nyleft]) em { display: none; } }
+
+/* the year comes up in layers, the way a print does */
+.ny2027 { display: flex; justify-content: center; gap: .05em; padding: 0 .1em; font-family: 'Bagel Fat One', var(--font-display); font-size: clamp(5rem, min(29vw, 25vh), 13rem); line-height: 1; animation: nywPrint 1s .7s steps(16) both; }
+.ny2027 b { position: relative; isolation: isolate; font-weight: 400; }
+.ny2027 b::before { content: attr(data-d); position: absolute; z-index: -1; inset: 0; color: var(--ny-night); -webkit-text-stroke: .11em var(--ny-night); stroke-linejoin: round; }
+.ny2027 i { font-style: normal; background: repeating-linear-gradient(var(--c) 0 .052em, var(--d) .052em .066em); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ny2027 b:nth-child(1) { --c: var(--ny-gold); --d: var(--ny-gold-2); }
+.ny2027 b:nth-child(2) { --c: var(--ny-pink); --d: var(--ny-pink-2); }
+.ny2027 b:nth-child(3) { --c: var(--ny-mint); --d: var(--ny-mint-2); }
+.ny2027 b:nth-child(4) { --c: var(--ny-sky); --d: var(--ny-sky-2); }
+@keyframes nywFly { 80% { opacity: 1; } to { opacity: 0; transform: translateY(calc(18px - 50vh)) scale(.05); } }
+@keyframes nywIn { from { opacity: 0; } }
+@keyframes nywRise { from { transform: translateY(85vh) rotate(-14deg) scale(.6); } }
+@keyframes nywPop { from { opacity: 0; transform: translateY(14px) scale(.8); } }
+@keyframes nywPrint { from { clip-path: inset(100% -10% 0); } to { clip-path: inset(-5% -10%); } }
+@media (max-height: 460px) { .nyw__in { gap: 0; } .nyw__horn { width: 84px; } .ny2027 { font-size: 5.4rem; } .nyw .nyw__hi { font-size: 2rem; } .nyw .nyw__code { margin-top: .3rem; } }
+
+/* the New Year ribbon: a coupon you can tap, a unicorn running past, and a
+   shine when the welcome lands in it */
+.ribbon--ny { position: relative; cursor: pointer; background-size: 200% 100%; animation: nyFlow 9s ease-in-out infinite alternate; }
+.ribbon--ny .ribbon__lines { position: relative; z-index: 1; text-shadow: 0 1px 3px var(--ny-night), 0 0 2px var(--ny-night); }
+.ribbon__code { padding: .1rem .45rem; border: 1.5px dashed var(--ny-gold); border-radius: 7px; background: var(--ny-night); letter-spacing: .04em; }
+.ribbon__said { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: var(--ny-gold); color: var(--ny-night); font-weight: 700; visibility: hidden; clip-path: circle(0 at 50% 50%); }
+.ribbon.said .ribbon__said { visibility: visible; clip-path: circle(100% at 50% 50%); transition: clip-path .4s ease-out; }
+.nyrun { position: absolute; top: 3px; left: 0; display: flex; align-items: center; animation: nyRun 9s 1s linear infinite both; }
+.nyrun__horn { width: 30px; height: auto; transform: scaleX(-1); animation: nyHop .36s ease-in-out infinite alternate; }
+.nyrun i { width: 90px; height: 10px; border-radius: 9px; opacity: .8; background: linear-gradient(90deg, transparent, var(--ny-pink) 30%, var(--ny-gold) 55%, var(--ny-mint) 78%, var(--ny-sky)); }
+.ribbon--ny::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: linear-gradient(100deg, transparent 35%, var(--ny-white) 50%, transparent 65%) 0 0 / 300% 100%; }
+.ribbon--ny.land::after { animation: nyShine .9s ease-out; }
+.ribbon--ny.land .ribbon__line.on { animation: nyLand .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes nyFlow { to { background-position: 100% 0; } }
+@keyframes nyRun { 0% { transform: translateX(-130px); } 38%, 100% { transform: translateX(100vw); } }
+@keyframes nyHop { from { translate: 0 2px; rotate: -5deg; } to { translate: 0 -2px; rotate: 7deg; } }
+@keyframes nyShine { from { opacity: .95; background-position: 100% 0; } to { opacity: 0; background-position: 0 0; } }
+@keyframes nyLand { from { transform: scale(.4); } }
+@media (max-width: 340px) { .ny-word { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nyw, .nyw *, .nysky, .slide__horn { animation: none !important; } .nyw.off { opacity: 0; } .nyrun { display: none; } .ribbon--ny, .ribbon--ny *, .ribbon--ny::after { animation: none !important; } }
