@@ -348,6 +348,9 @@ const canPay = () => { const k = CFG.razorpay?.keyId; return !!k && !k.includes(
 /* A cart is one conversation, so a single WhatsApp-only piece in it takes
    the whole order there rather than splitting it in two. */
 const byWhatsApp = p => (p?.orderBy || CFG.orders?.by) === 'whatsapp';
+/* Made only after the customer has approved a design: details go to
+   WhatsApp first, and payment is by a link the owner sends. */
+const byDesign = p => p?.orderBy === 'design';
 const cartByWhatsApp = items => items.some(it => byWhatsApp(byId(it.id)));
 
 /* ---- queries --------------------------------------------- */
@@ -400,7 +403,7 @@ return {
   variantEntry, variantPrice, variantStatus, variantProcessingTime,
   variantImages, variantPhoto, fromPrice,
   key, add, setQty, removeAt, clearCart, toLater, fromLater, inWish, toggleWish,
-  sawProduct, sawSearch, lineTotal, totals, shipWords, shipNote, canPay, byWhatsApp, cartByWhatsApp, rail, search, has, POPULAR,
+  sawProduct, sawSearch, lineTotal, totals, shipWords, shipNote, shipFor, canPay, byDesign, byWhatsApp, cartByWhatsApp, rail, search, has, POPULAR,
   get cart() { return cart; }, get wish() { return wish; }, get later() { return later; },
   get recent() { return recent; }, get seen() { return seen; },
 };

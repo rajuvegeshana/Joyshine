@@ -222,7 +222,8 @@ async function placeOrder(o, attempt) {
   } catch { attempt.unsure = true; return null; }
 }
 
+const newRef = () => ref('CP');
 const logRequest = q => post('requests', { ref: ref('CP'), ...q });
 
-return { load, arrange, uploadFile, logOrder, placeOrder, logRequest, logReview, get source() { return from; } };
+return { load, arrange, uploadFile, logOrder, placeOrder, logRequest, newRef, logReview, get source() { return from; } };
 })();

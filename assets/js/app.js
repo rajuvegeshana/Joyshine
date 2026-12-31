@@ -123,6 +123,8 @@ function render() {
     case 'engineering':
       html = V.engineering();
       title = CFG.engineering.name + ' · ' + CFG.brand.name; break;
+    case 'pay':      html = V.payPage(payLink?.code === seg[1] ? payLink : null, window.ACCOUNT.user());
+                     title = 'Pay for your order · ' + CFG.brand.name; break;
     case 'account':  if (!window.ACCOUNT.on()) { html = V.notFound(); break; }
                      html = V.account(sign); title = 'Your profile · ' + title; break;
     case 'track':    if (!CFG.tracking?.guest) { html = V.notFound(); break; }
@@ -153,6 +155,9 @@ function render() {
   reveals(view); sparkles();
   const track = $('#stripTrack'); if (track) track.innerHTML += track.innerHTML;
   if (seg[0] === 'custom') setupCustom(q);
+  if (seg[0] === 'pay') readLink(seg[1] || '');
+  const who = $('#d_name') && S.read(S.K.buyer, null);
+  if (who) { $('#d_name').value = who.name || ''; $('#d_phone').value = who.phone || ''; }
   watching = null;
   if ($('#acOrders')) { paintOrders(); youEdit = ''; paintYou(); }
   if ($('#trackForm')) $(q.o ? '#t_phone' : '#t_ref').focus({ preventScroll: true });
@@ -933,7 +938,7 @@ function signedIn() {
   sign = {};
   waWho();
   if ($('#waPanel').classList.contains('on')) buildOrderPreview();
-  if (parse().path === '/account') render();
+  if (parse().path === '/account' || parse().seg[0] === 'pay') render();
   toast('Signed in');
 }
 
@@ -941,11 +946,15 @@ function signedIn() {
    One form for both ways to buy. Paying online asks for the
    address first: a paid order with nowhere to send it is the
    one mistake a customer cannot put right by themselves.      */
-let waItems = [], paying = false, onSite = false, attempt = {};
+let waItems = [], forLink = null, paying = false, onSite = false, attempt = {};
 
-function openWA(items, online = false) {
-  waItems = items; attempt = {};
-  const wa = S.cartByWhatsApp(items);
+function openWA(items, online = false, link = null) {
+  /* one put in the cart before it was sold this way */
+  const first = !link && items.map(it => S.byId(it.id)).find(S.byDesign);
+  if (first) { closePanels(); toast(`We show you the design of ${first.name} before you pay. Send us your details from its page.`, I.info, 7000);
+    location.hash = '#/p/' + first.id; return; }
+  waItems = items; forLink = link; attempt = {};
+  const wa = !link && S.cartByWhatsApp(items);
   paying = online && !wa && S.canPay();
   onSite = !wa && !paying;
   online = paying;
@@ -978,9 +987,20 @@ function waWho() {
   offerSaved();
 }
 
+/* what the open form adds up to, whether it is for a cart or for a payment link */
+function sumNow(to) {
+  if (!forLink) return S.totals(waItems, to);
+  const sub = forLink.price, grams = Math.max(+CFG.shipping.box?.g || 0, forLink.grams);
+  const { ship, from = false } = forLink.delivered ? { ship: 0 } : S.shipFor(sub, grams, to);
+  return { sub, saved: 0, off: 0, code: '', grams, ship, from, pickup: to?.mode === 'Pickup', free: ship === 0 && !from, grand: sub + ship, gift: null, count: 1 };
+}
+const linkPic = l => (l.picture ? `<img src="${esc(l.picture)}" alt="" decoding="async">` : I.check);
+
 function waTotal() {
-  const t = S.totals(waItems, F());
-  $('#waLines').innerHTML = waItems.map(it => {
+  const t = sumNow(F());
+  $('#waLines').innerHTML = forLink ? `<div class="waline"><span class="line__art">${linkPic(forLink)}</span>
+      <span class="waline__t"><b>${esc(forLink.title)}</b><small>The design you approved</small></span><b class="num">${money(forLink.price)}</b></div>`
+    : waItems.map(it => {
     const p = S.byId(it.id), v = S.variantText(p, it.v);
     return `<div class="waline"><span class="line__art">${picOf(it)}</span>
       <span class="waline__t"><b>${esc(p.name)}</b><small>${v ? esc(v) + ' · ' : ''}Quantity ${it.qty}</small></span>
@@ -992,7 +1012,7 @@ function waTotal() {
 /* the sums again, without the pictures: the PIN code and "I'll collect"
    both change them while the form is being filled in */
 function waSum() {
-  const t = S.totals(waItems, F());
+  const t = sumNow(F());
   $('#waSummary').textContent = `${t.count} item${t.count > 1 ? 's' : ''} · ${t.from ? `${money(t.grand - t.ship)} + shipping` : money(t.grand)}`;
   $('#waSums').innerHTML = sumLines(t, F().pin, 'Enter your PIN code') + grandLine(t);
   if (sending || paymentOpen) return;               // the buttons are saying what is happening
@@ -1370,6 +1390,43 @@ async function sendCustom() {
     <div class="hero__cta"><a class="btn btn--ghost btn--sm" href="#/shop">Keep exploring</a></div></div>`;
 }
 
+/* ===== DESIGN FIRST =======================================
+   The details go to the panel and into a WhatsApp message together.
+   WhatsApp has to open inside the tap or the browser blocks it, so
+   nothing here waits. The message holds everything on its own, in
+   case saving the copy for the panel fails.                      */
+let designText = '';
+document.addEventListener('input', e => {
+  if (!e.target.matches('#d_name, #d_phone')) return;
+  e.target.removeAttribute('aria-invalid'); e.target.parentElement.querySelector('u').textContent = '';
+});
+function sendDesign() {
+  if (window.CUSTOM.busy()) { toast('Your file is still uploading. Give it a moment.', I.info); return; }
+  if (pdpNeedsNote()) return;
+  const name = $('#d_name'), phone = $('#d_phone');
+  const bad = (el, why) => { el.setAttribute('aria-invalid', String(!!why)); el.parentElement.querySelector('u').textContent = why; return why && el; };
+  const wrong = [bad(name, name.value.trim().length < 2 ? 'We need a name to reply to' : ''), bad(phone, PHONE(phone.value) ? '' : 'A 10-digit Indian mobile number')].find(Boolean);
+  if (wrong) { wrong.focus(); return; }
+
+  const p = pdp.p, opts = window.CUSTOM.read(p), choice = S.variantText(p, pdp.v), ref = window.CATALOGUE.newRef();
+  const customer = { name: name.value.trim(), phone: phone.value.trim(), email: window.ACCOUNT.user()?.email || '' };
+  S.write(S.K.buyer, { ...(S.read(S.K.buyer, {}) || {}), name: customer.name, phone: customer.phone });
+  window.CATALOGUE.logRequest({ ref, kind: 'design', customer,
+    detail: { product: p.name, productId: p.id, choice, qty: pdp.qty, ...opts } });
+  designText = [`Hello ${CFG.brand.name}, please make my design.`, '', `*${p.name}*`, choice, pdp.qty > 1 && `Quantity: ${pdp.qty}`,
+    ...Object.entries(opts).map(([k, v]) => `${k}: ${v}`),
+    ...window.CUSTOM.fields(p).filter(f => f.either && f.type !== 'image' && !opts[f.label]).map(f => `${f.label}: please take this from my file`), '', `Name: ${customer.name}`, `Request: ${ref}`].filter(x => x !== false && x != null && x !== undefined).join('\n');
+  GA.event('generate_lead', { currency: CFG.currency, value: S.unitPrice(p, pdp.v) * pdp.qty, method: 'design' });
+  openWhatsApp(designText);
+  window.CUSTOM.reset(); pdp = null;
+  $('#view').innerHTML = `<section class="band wrap"><div class="done done--big">${I.check}
+    <h2>Now press send in WhatsApp</h2><p class="lede">Your details are in the message. We reply there with your design.</p>
+    <button class="btn btn--wa" type="button" data-designagain>${I.wa}Open WhatsApp again</button></div>
+    <article class="order done__next"><h3>What happens next</h3>${V.designSteps()}</article>
+    <div class="hero__cta receipt__end"><a class="btn btn--ghost" href="#/shop">Continue shopping</a></div></section>`;
+  scrollTo({ top: 0, behavior: 'instant' });
+}
+
 /* ===== RAZORPAY =========================================== */
 let rzp;
 function loadRazorpay() {
@@ -1392,7 +1449,7 @@ async function askPay(body) {
       headers: { 'Content-Type': 'application/json', apikey: CFG.supabase.anonKey }, body: JSON.stringify(body) });
   } catch { throw new Error('Could not reach the shop. Check your connection and try again.'); }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || 'Something went wrong at our end. Please try again.');
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Something went wrong at our end. Please try again.'), { why: d.why });
   return d;
 }
 
@@ -1412,17 +1469,18 @@ async function payNow() {
   if (paymentOpen) return;
   if (!S.canPay()) { toast('Online payment is not available yet.', I.info, 5500); return; }
   if (!validateOrder(true)) { $('[aria-invalid="true"]')?.focus(); toast('A few fields still need you', I.info); return; }
-  const btn = $('#paySend'), items = waItems, who = F();
+  const btn = $('#paySend'), items = waItems, who = F(), l = forLink;
   const ready = () => { paymentOpen = false; waTotal(); validateOrder(false); };
   paymentOpen = true; btn.disabled = true; btn.textContent = 'Opening payment…';
   try {
-    if (!await codeStillGood(items, who)) return ready();
+    if (!l && !await codeStillGood(items, who)) return ready();
     S.write(S.K.buyer, who);
-    const t = S.totals(items, who), row = orderRow('razorpay', items, t, who), pics = items.map(picOf);
+    const t = sumNow(who), row = orderRow('razorpay', items, t, who), pics = l ? [linkPic(l)] : items.map(picOf);
+    if (l) row.items = [{ name: l.title, qty: 1, note: l.note, total: l.price }];
     const [, token] = await Promise.all([
       loadRazorpay().catch(() => { rzp = null; throw new Error('Could not open the payment page. Check your connection and try again.'); }),
       window.ACCOUNT.token()]);
-    const o = await askPay({ action: 'create', token, code: t.code, expect: t.grand, customer: customerOf(who, giftName(t)),
+    const o = await askPay(l ? { action: 'link_pay', token, code: l.code, expect: t.grand, customer: customerOf(who) } : { action: 'create', token, code: t.code, expect: t.grand, customer: customerOf(who, giftName(t)),
       items: items.map(it => ({ id: it.id, v: it.v, qty: it.qty, note: it.note, opts: it.opts || null })) });
     new window.Razorpay({
       key: o.key, order_id: o.order_id, amount: o.amount, currency: CFG.currency,
@@ -1434,7 +1492,21 @@ async function payNow() {
       modal: { ondismiss: ready },
       handler: r => { ready(); paid(o, r, items, t, row, pics); },
     }).open();
-  } catch (e) { ready(); toast(e.message, I.info, 7000); }
+  } catch (e) {
+    ready(); toast(e.message, I.info, 7000);
+    /* the link changed under them: show the page as it is now */
+    if (l && e.why) { closePanels(); payLink = null; render(); }
+  }
+}
+
+/* ---- a payment link from WhatsApp ------------------------ */
+let payLink = null;                                  // the last one looked up, with its code
+async function readLink(code) {
+  const paint = () => { if (parse().seg[1] === code && $('#payPage')) { $('#payPage').outerHTML = V.payPage(payLink, window.ACCOUNT.user()); paintSign(sign, false); } };
+  if (payLink?.code === code) return paint();
+  try { payLink = { code, ...await askPay({ action: 'link', code }) }; }
+  catch (e) { payLink = { code, state: e.why === 'gone' ? 'gone' : 'error', error: e.message }; }
+  paint();
 }
 
 function bought(items, t, ref, how) {
@@ -1509,6 +1581,7 @@ function donePage({ icon, title, lede, row, pics, ref, track, pay, tab, sure = t
 }
 
 async function paid(o, r, items, t, row, pics) {
+  payLink = null;                                    // asked for again, it will say that it is paid
   bought(items, t, o.ref, 'razorpay');
   if (t.off) window.PROMO.clear();
   closePanels(); paintCart(); badge();
@@ -1735,6 +1808,11 @@ async function boot() {
       return; }
     if (t.closest('#pdpBuy') && pdp) { if (pdpNeedsNote()) return; return openWA([pdpItem()], true); }
     if (t.closest('#pdpWa') && pdp)  { if (pdpNeedsNote()) return; return openWA([pdpItem()]); }
+    if (t.closest('#pdpDesign') && pdp) return sendDesign();
+    if (t.closest('[data-paygo]')) return window.ACCOUNT.user() ? openWA([], true, payLink) : render();
+    if (t.closest('[data-payretry]')) { payLink = null; return render(); }
+    if (t.closest('[data-payask]')) return openWhatsApp(`Hi ${CFG.brand.name}! My payment link does not work. Could you send me a new one?`);
+    if (t.closest('[data-designagain]')) return openWhatsApp(designText);
     if (t.closest('#pdpAsk') && pdp) {
       return openWhatsApp(`*Price enquiry*\n\n${pdp.p.name}\n${S.variantText(pdp.p, pdp.v)}\nQuantity: ${pdp.qty}\n${location.href}\n\nSent from ${CFG.brand.name.toLowerCase()} website`);
     }

@@ -417,7 +417,8 @@ function productForm(r) {
         <label class="ad-row--switch" style="margin:0"><input type="checkbox" id="f_hidden"${r.hidden ? ' checked' : ''}><span><b>Hide</b></span></label>
       </div>
       <label class="ad-field"><span>Where it is ordered</span><select id="f_orderby">
-        ${[['', 'Same as the rest of the shop'], ['website', 'On the website'], ['whatsapp', 'On WhatsApp']]
+        ${[['', 'Same as the rest of the shop'], ['website', 'On the website'], ['whatsapp', 'On WhatsApp'],
+          ['design', 'Design first: details on WhatsApp, then a payment link']]
           .map(([k, l]) => `<option value="${k}"${(p.orderBy || '') === k ? ' selected' : ''}>${l}</option>`).join('')}
       </select><i class="ad-hint">One WhatsApp piece in a cart sends that whole order to WhatsApp.</i></label>
     </div>
@@ -793,6 +794,9 @@ function paintCustom() {
         <label class="ad-row--switch" style="margin:0">
           <input type="checkbox" data-cuf="required" data-i="${i}" ${f.required ? 'checked' : ''}>
           <span><b>They must fill this in</b><i>Adding to the basket is blocked until they do.</i></span></label>
+        <label class="ad-row--switch" style="margin:0">
+          <input type="checkbox" data-cuf="either" data-i="${i}" ${f.either ? 'checked' : ''}>
+          <span><b>One of these is enough</b><i>Tick it on two options, such as an upload and a text box, and they fill in either.</i></span></label>
       </div>
     </div>`).join('');
 }
@@ -1219,20 +1223,110 @@ async function paintOrders() {
       </div>`).join('')}</div>`}`;
 }
 
+/* ---------- payment links ---------------------------------
+   For a design agreed on WhatsApp. The link holds the price, so what
+   the customer pays is what was typed here and nothing else. */
+let REQUESTS = [], LINKS = null;
+const linkUrl = l => new URL('./#/pay/' + l.code, location.href).href;
+const phone10 = p => { const d = String(p || '').replace(/\D/g, '').slice(-10); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
+const linkState = l => l.paid_ref ? 'paid' : l.cancelled_at ? 'cancelled' : +new Date(l.expires_at) < Date.now() ? 'expired' : 'waiting';
+function linkSay(l) {
+  const name = String(l.customer?.name || '').trim().split(/\s+/)[0];
+  return `Hello${name ? ' ' + name : ''}, thank you for approving the design. You can pay for ${l.title} here:\n\n${linkUrl(l)}\n\n` +
+    `It is ${money(l.price)}${l.delivered ? ', delivery included' : ' plus shipping, worked out from your PIN code'}. Sign in with your email, add your address and pay. ` +
+    'We start printing after that, and you can follow the order in your account.';
+}
+function linkRow(l) {
+  const st = linkState(l), ph = phone10(l.customer?.phone);
+  return `<div class="ad-row2${st === 'waiting' || st === 'paid' ? '' : ' off'}" data-plink="${esc(l.code)}">
+    <div><b>${esc(l.title)}</b><span>${esc([l.customer?.name, money(l.price) + (l.delivered ? ' delivered' : ' + shipping'), when(l.created_at)].filter(Boolean).join(' · '))}</span></div>
+    <div class="ad-row2__end"><span class="ad-pill ${st === 'paid' ? 'ad-pill--live' : 'ad-pill--clay'}">${st === 'paid' ? 'paid, ' + esc(l.paid_ref) : st}</span>
+      ${st !== 'waiting' ? '' : `<button class="ad-o__more" data-x="plcopy">Copy link</button>
+        ${ph ? `<a class="ad-o__more" target="_blank" rel="noopener" href="https://wa.me/91${ph}?text=${encodeURIComponent(linkSay(l))}">Send on WhatsApp</a>` : ''}
+        <button class="ad-o__more ad-o__more--warn" data-x="plstop">Cancel</button>`}</div></div>`;
+}
+function linkForm(q) {
+  const d = q?.detail || {};
+  /* the shop's own price, never one that arrived with the request */
+  const p = (PRODUCTS.find(r => r.id === d.productId) || {}).data || window.PRODUCTS.find(x => x.id === d.productId);
+  const qty = Math.max(1, parseInt(d.qty, 10) || 1);
+  const skip = ['product', 'productId', 'qty', 'fileUrl', 'file', 'link', 'by'];
+  const title = p ? p.name + (qty > 1 ? ` × ${qty}` : '') : String(d.what || '').slice(0, 120);
+  const note = p ? Object.entries(d).filter(([k, v]) => v && !skip.includes(k) && !/^https?:/.test(v)).map(([k, v]) => (k === 'choice' ? v : `${k}: ${v}`)).concat((p.custom || []).filter(f => f.either && f.type !== 'image' && !d[f.label]).map(f => f.label + ': ')).join('\n').slice(0, 500) : '';
+  openModal(`<div class="ad-modal__head"><h3>Make a payment link</h3></div>
+    <div class="ad-modal__body">
+      <p class="ad-hint">Make this once the customer has said yes to the design.</p>
+      <label class="ad-field" style="margin:0"><span>What they are paying for</span><input id="pl_title" maxlength="120" value="${esc(title)}"></label>
+      <div class="ad-grid3">
+        <label class="ad-field" style="margin:0"><span>Price in rupees</span><input id="pl_price" type="number" min="1" step="1" inputmode="numeric" value="${p?.price ? p.price * qty : ''}"></label>
+        <label class="ad-field" style="margin:0"><span>Packed weight, grams</span><input id="pl_grams" type="number" min="1" step="1" inputmode="numeric" value="${(p?.pack?.g || 500) * (p?.pack?.g ? qty : 1)}"></label>
+      </div>
+      <label class="ad-row--switch" style="margin:0"><input type="checkbox" id="pl_del"><span><b>Delivery is included</b><i>Leave it off and shipping is added from their PIN code, as in the shop.</i></span></label>
+      <label class="ad-field" style="margin:0"><span>What was agreed</span><textarea id="pl_note" maxlength="500" placeholder="Names, colour, size. The customer sees this.">${esc(note)}</textarea></label>
+      <label class="ad-field" style="margin:0"><span>Picture of the approved design (optional)</span><input id="pl_pic" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <div class="ad-grid3">
+        <label class="ad-field" style="margin:0"><span>Customer</span><input id="pl_name" maxlength="80" value="${esc(q?.customer?.name)}"></label>
+        <label class="ad-field" style="margin:0"><span>WhatsApp number</span><input id="pl_phone" type="tel" maxlength="16" value="${esc(q?.customer?.phone)}"></label>
+      </div>
+    </div>
+    <div class="ad-modal__foot"><button class="ad-btn ad-btn--ghost" data-x="modal-cancel">Cancel</button>
+      <button class="ad-btn ad-btn--primary" data-x="modal-save">Make the link</button></div>`, () => saveLink(q));
+}
+async function saveLink(q) {
+  const btn = $('.ad-modal [data-x="modal-save"]'); if (btn.disabled) return;
+  const title = $('#pl_title').value.trim(), price = +$('#pl_price').value, grams = +$('#pl_grams').value, phone = $('#pl_phone').value.trim();
+  if (title.length < 2) return toast('Say what they are paying for');
+  if (!Number.isInteger(price) || price < 1 || price > 500000) return toast('Type the price in whole rupees');
+  if (!Number.isInteger(grams) || grams < 1 || grams > 50000) return toast('Type the packed weight in grams');
+  /* the customer checks their spelling against this, so nothing in it may be left blank */
+  const gap = $('#pl_note').value.split('\n').map(x => x.trim()).find(x => x.endsWith(':'));
+  if (gap) { $('#pl_note').focus(); return toast(`Fill in "${gap.slice(0, -1)}", or delete that line`); }
+  if (phone && !phone10(phone)) return toast('That is not a 10-digit Indian mobile number');
+  btn.disabled = true; btn.textContent = 'Making it…';
+  try {
+    const pic = $('#pl_pic').files[0];
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const code = [...crypto.getRandomValues(new Uint8Array(24))].map(n => A[n % A.length]).join('');
+    await CLOUD.upsert('pay_links', { code, title, price, grams, request_id: q?.id || null, product_id: String(q?.detail?.productId || '').slice(0, 80),
+      note: $('#pl_note').value.trim(), delivered: $('#pl_del').checked, picture: pic ? await CLOUD.uploadImage(pic) : '',
+      customer: { name: $('#pl_name').value.trim(), phone } }, 'code');
+    if (q) await CLOUD.update('requests', 'id=eq.' + q.id, { status: 'approved' }).catch(() => {});
+    closeModal(); toast('The link is ready to send');
+    await paintRequests();
+    $(`[data-plink="${code}"]`)?.scrollIntoView({ block: 'center' });
+  } catch (e) { btn.disabled = false; btn.textContent = 'Make the link'; toast(e.message); }
+}
+async function linkAct(act, t) {
+  const l = LINKS.find(x => x.code === t.closest('[data-plink]').dataset.plink);
+  if (act === 'plcopy') {
+    try { await navigator.clipboard.writeText(linkUrl(l)); toast('Link copied'); }
+    catch { prompt('Copy this link', linkUrl(l)); }
+    return;
+  }
+  if (!confirm('Cancel this link? The customer will not be able to pay with it.')) return;
+  try { await CLOUD.update('pay_links', 'code=eq.' + l.code + '&paid_ref=is.null', { cancelled_at: new Date().toISOString() }); toast('Link cancelled'); }
+  catch (e) { toast(e.message); }
+  paintRequests();
+}
+
 /* ---------- custom print requests ------------------------ */
 async function paintRequests() {
   const box = $('#pane-requests');
   if (!box) return;
   if (!inn()) { box.innerHTML = gate('see customer requests'); return; }
   box.innerHTML = '<div class="ad-card"><p class="ad-empty">Loading…</p></div>';
-  const list = await CLOUD.rows('requests?select=*&order=created_at.desc&limit=200') || [];
-  const KINDS = { image: 'Design upload', stl: '3D file', link: 'MakerWorld', idea: 'An idea' };
+  const list = REQUESTS = await CLOUD.rows('requests?select=*&order=created_at.desc&limit=200') || [];
+  /* null until schema-17 has been run: then the buttons are not shown at all */
+  LINKS = await CLOUD.rows('pay_links?select=*&order=created_at.desc&limit=200').catch(() => null);
+  const KINDS = { design: 'Design first', image: 'Design upload', stl: '3D file', link: 'MakerWorld', idea: 'An idea' };
   const RS = ['new', 'reviewing', 'quoted', 'approved', 'printing', 'completed', 'rejected'];
 
   box.innerHTML = `
     <div class="ad-head"><div><h2>Customer requests</h2>
-      <p>${list.length} from the Custom Print page. The file itself arrives on WhatsApp — this is everything
-         that came with it.</p></div></div>
+      <p>${list.length} from the shop. Agree the design with the customer on WhatsApp, then make a payment link
+         and send it to them.</p></div>
+      ${LINKS ? '<button class="ad-btn ad-btn--primary" data-x="plnew">New payment link</button>' : ''}</div>
+    ${LINKS?.length ? `<div class="ad-card"><h3>Payment links</h3><div class="ad-rows">${LINKS.map(linkRow).join('')}</div></div>` : ''}
     ${!list.length ? `<div class="ad-card"><p class="ad-empty">Nothing yet.</p></div>`
     : `<div class="ad-occ">${list.map(q => `
       <div class="ad-o on" data-qid="${q.id}">
@@ -1248,10 +1342,11 @@ async function paintRequests() {
         </div>
         <div class="ad-o__body"><div class="ad-list">
           ${Object.entries(q.detail || {}).filter(([, v]) => v)
-            .map(([k, v]) => `<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}
+            .map(([k, v]) => `<div><b>${esc(k)}</b><span>${/^https:\/\//.test(v)
+              ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">Open the file</a>` : esc(v)}</span></div>`).join('')}
           <div><b>Phone</b><span>${esc(q.customer?.phone)}</span></div>
           ${q.customer?.email ? `<div><b>Email</b><span>${esc(q.customer.email)}</span></div>` : ''}
-        </div></div>
+        </div>${LINKS ? '<div class="ad-btns"><button class="ad-btn ad-btn--primary ad-btn--sm" data-x="plfor">Make a payment link</button></div>' : ''}</div>
       </div>`).join('')}</div>`}`;
 }
 
@@ -1381,7 +1476,7 @@ function fromRow(row) {
   if (row.photo) data.photo = String(row.photo);
   if (yes(row.quote)) { data.quote = true; data.price = 0; }
   const by = String(row.order_by || '').trim().toLowerCase();
-  if (by === 'website' || by === 'whatsapp') data.orderBy = by;
+  if (['website', 'whatsapp', 'design'].includes(by)) data.orderBy = by;
   const pack = packOf({ g: row.packed_g, l: row.packed_l, b: row.packed_w, h: row.packed_h });
   if (pack) data.pack = pack;
 
@@ -1980,6 +2075,9 @@ function wire(t) {
     CLOUD.update('orders', 'id=eq.' + box.dataset.oid, row).then(() => toast('Tracking saved')).catch(e => toast(e.message));
     return true;
   }
+  if (act === 'plnew') { linkForm(null); return true; }
+  if (act === 'plfor') { linkForm(REQUESTS.find(q => String(q.id) === t.closest('[data-qid]').dataset.qid)); return true; }
+  if (act === 'plcopy' || act === 'plstop') { linkAct(act, t); return true; }
   if (act === 'oexpand' || act === 'qexpand') { t.closest('.ad-o').classList.toggle('open'); return true; }
 
   if (act === 'addreview') {
@@ -2064,6 +2162,7 @@ function wireChange(t) {
     const f = custDraft[+t.dataset.i]; if (!f) return true;
     const k = t.dataset.cuf;
     if (k === 'required') f.required = t.checked;
+    else if (k === 'either') f.either = t.checked;
     else if (k === 'options') f.options = t.value.split(',').map(s => s.trim()).filter(Boolean);
     else if (k === 'max') f.max = +t.value || 24;
     else f[k] = t.value;

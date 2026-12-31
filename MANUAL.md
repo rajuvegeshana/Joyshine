@@ -344,8 +344,29 @@ under Products.
 
 ### Requests
 Custom print enquiries. Everything they filled in, with the status moving
-through *new → reviewing → quoted → approved → printing → completed*. The file
-itself arrives on WhatsApp.
+through *new → reviewing → quoted → approved → printing → completed*. If they
+uploaded a file, *Open the file* is in the details.
+
+**Design first, then payment.** For pieces the customer should see before
+paying, like the Road Trip Plate:
+
+1. The customer fills in the product page and sends it on WhatsApp. A copy
+   appears here.
+2. You send them the design on WhatsApp and agree it there.
+3. Open the request and press **Make a payment link**. Check the price. If you
+   promised a discount, type the lower price: codes do not work on a link.
+4. Press **Send on WhatsApp**. The message is written; you press send.
+5. They sign in, add their address and pay. The order appears under Orders,
+   paid, and they follow it in their account.
+
+For someone who only wrote on WhatsApp, use **New payment link** at the top. A
+link works for 14 days and can be paid once. **Cancel** stops one that is wrong;
+then make another.
+
+To sell a product this way: Products → Edit → *Where it is ordered* → *Design
+first*, then Publish. Add an *Upload a file* box there if you need a picture
+from them. Tick *One of these is enough* on two boxes when either will do, such
+as a timeline upload and a list of cities.
 
 ### Reviews
 Add the words customers actually send you — product, name, stars, text.

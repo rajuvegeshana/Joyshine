@@ -46,10 +46,11 @@ function event(name, params = {}) {
   try { gtag('event', name, params); } catch {}
 }
 
-const page = (path, title) => event('page_view', {
+/* a payment link's code is the customer's business, not Google's */
+const page = (path, title) => (path = path.replace(/^\/pay\/.*/, '/pay'), event('page_view', {
   page_location: location.origin + location.pathname + '#' + path,
   page_path: path, page_title: title,
-});
+}));
 
 /* one product, in the shape GA4 expects */
 const item = (p, qty, variant) => ({

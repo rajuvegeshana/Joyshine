@@ -108,6 +108,7 @@ function card(p, i = 0) {
           ${/* one row of controls on every card, so a row of cards lines up; Buy now
                lives on the product page, where colour and size are chosen first */ p.quote
             ? `<button class="btn btn--wa btn--sm" data-quote="${p.id}">${ico('wa')}Ask for price</button>`
+            : S.byDesign(p) ? `<button class="btn btn--pay btn--sm" data-quote="${p.id}">Make it yours</button>`
             : `<button class="btn btn--pay btn--sm" data-add="${p.id}">Add to cart</button>${!S.byWhatsApp(p) ? '' : `
                <button class="btn btn--wa btn--sm card__wa" data-wa="${p.id}" aria-label="Order ${esc(p.name)} on WhatsApp" title="Order on WhatsApp">${ico('wa')}</button>`}`}
         </div>
@@ -329,12 +330,54 @@ function trustStrip() {
   return `<section class="band band--tight wrap">${trustGrid(trustItems())}</section>`;
 }
 
+/* what happens when the design comes first, on the product page and after sending */
+const designSteps = () => `<ol class="nexts">
+  <li><b>Send us your details</b><span>WhatsApp opens with everything filled in. You press send.</span></li>
+  <li><b>We send you the design</b><span>You see a picture of it on WhatsApp and tell us if anything should change.</span></li>
+  <li><b>You approve it and pay</b><span>We send a payment link. Sign in, add your address and pay on this website.</span></li>
+  <li><b>We print and send it</b><span>You can follow the order in your account.</span></li></ol>`;
+
+/* ---------- PAYING FOR AN APPROVED DESIGN -----------------
+   `l` is what the server said about the link. The price shown is only a
+   copy: the server uses its own when the payment is opened. */
+function payPage(l, user) {
+  const wrap = body => `<section class="band band--tight wrap" id="payPage">${body}</section>`;
+  if (!l) return wrap('<p class="quiet" role="status">Opening your payment link…</p>');
+  if (l.state !== 'open') {
+    const [h, t] = { paid: ['This has been paid', 'There is nothing more to pay. The order is in the account that paid for it.'],
+      old: ['This link has expired', 'Message us and we will send you a new one.'], off: ['This link was withdrawn', 'Message us and we will tell you what changed.'],
+      gone: ['This link does not work', 'Check that the whole link was copied, or ask us for a new one.'] }[l.state]
+      || ['We could not open this link', l.error || 'Please try again.'];
+    return wrap(`<div class="done done--big">${l.state === 'paid' ? I.check : I.info}<h2>${h}</h2><p class="lede">${esc(t)}</p>
+      <div class="hero__cta">${l.state === 'paid' ? '<a class="btn btn--pay" href="#/account">See your orders</a>'
+        : l.state === 'error' ? '<button class="btn btn--pay" type="button" data-payretry>Try again</button>'
+        : `<button class="btn btn--wa" type="button" data-payask>${I.wa}Message us</button>`}</div></div>`);
+  }
+  return wrap(`<div class="headrow"><div><p class="eyebrow">Your design is ready</p><h2>Pay for your order</h2></div></div>
+    <div class="receipt">
+      <div class="receipt__side"><article class="order">
+        <h3>${esc(l.title)}</h3>
+        ${l.picture ? `<img class="paypic" src="${esc(safeLink(l.picture))}" alt="The design you approved">` : ''}
+        ${l.note ? `<p class="paynote">${esc(l.note)}</p>` : ''}
+        <div class="totals"><div><span>Price</span><span class="num">${money(l.price)}</span></div>
+          <div><span>Shipping</span><span>${l.delivered ? 'Included' : 'From your PIN code'}</span></div></div>
+        <p class="quiet">Please read the names and spellings once more. We print exactly this.</p>
+      </article></div>
+      <div class="receipt__side"><article class="order">
+        ${user ? `<h3>Address and payment</h3><p class="quiet">Signed in as ${esc(user.label)}. Next, tell us where it goes and pay by UPI, card or netbanking.</p>
+          <button class="btn btn--pay btn--block" type="button" data-paygo>${ico('bolt')}Add address and pay</button>`
+        : `<h3>Sign in to pay</h3><p class="quiet">It takes a minute, and it is how you follow the order afterwards. New here? The same box makes your account.</p>
+          <div data-signplace></div>`}
+      </article></div>
+    </div>`);
+}
+
 /* An arrival window built only from the dispatch and courier days the owner
    set. Sundays are skipped because neither the studio nor most couriers
    move parcels on them. Quoted, unavailable and per-variant-timed pieces get
    no window: their timing is not known until someone says so. */
 function arrivalLine(p, status, pt) {
-  if (p.quote || pt || status === 'out-of-stock' || status === 'coming-soon') return '';
+  if (p.quote || S.byDesign(p) || pt || status === 'out-of-stock' || status === 'coming-soon') return '';
   const span = s => String(s || '').split('-').map(n => parseInt(n, 10)).filter(n => n >= 0);
   const [d0, d1 = d0] = span(CFG.legal?.dispatchDays), [c0, c1 = c0] = span(CFG.legal?.deliveryDays);
   if (d0 == null || c0 == null) return '';
@@ -521,7 +564,7 @@ function product(id, sel) {
         ${p.quote ? `<b>Quoted on WhatsApp</b>`
           : `<b class="num" id="pdpPrice">${money(unit)}</b>
              ${vp.was ? `<s class="num" id="pdpWas">${money(vp.was)}</s><em id="pdpOff">${Math.round((1 - vp.price / vp.was) * 100)}% off</em>` : `<s class="num" id="pdpWas" hidden></s><em id="pdpOff" hidden></em>`}`}
-        <span class="quiet">${p.quote ? (p.cat === 'custom' ? 'Send the file, we price it' : 'Price on request') : 'Inclusive of taxes'}</span>
+        <span class="quiet">${p.quote ? (p.cat === 'custom' ? 'Send the file, we price it' : 'Price on request') : S.byDesign(p) ? 'Inclusive of taxes. You see the design before you pay.' : 'Inclusive of taxes'}</span>
       </div>
       ${status === 'out-of-stock' ? `<p class="pdp__status pdp__status--oos">Out of stock</p>` : ''}
       ${status === 'made-to-order' ? `<p class="pdp__status pdp__status--mto">Made to order${pt ? ` &middot; ${esc(pt)}` : ''}</p>` : ''}
@@ -532,6 +575,11 @@ function product(id, sel) {
       <p class="quiet sel__now">${selNow(p, v)}</p>
 
       ${window.CUSTOM.render(p)}
+      ${S.byDesign(p) ? `<div class="cust">
+        <p class="cust__h">Where we send your design</p>
+        <label class="field"><span>Your name <i>*</i></span><input id="d_name" type="text" maxlength="80" autocomplete="name"><u></u></label>
+        <label class="field"><span>WhatsApp number <i>*</i></span><input id="d_phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="98765 43210"><u></u></label>
+      </div>` : ''}
 
       <div class="qtyrow">
         <div class="qty" data-pdpqty>
@@ -549,12 +597,15 @@ function product(id, sel) {
              options on WhatsApp, rather than the custom-file form */
           : p.quote
           ? `<button class="btn btn--wa btn--block" id="pdpAsk">${ico('wa')}Ask for a price on WhatsApp</button>`
+          : S.byDesign(p)
+          ? `<button class="btn btn--wa btn--block" id="pdpDesign"${status === 'out-of-stock' ? ' disabled' : ''}>${ico('wa')}Send my details on WhatsApp</button>`
           : S.byWhatsApp(p)
           ? `<button class="btn btn--pay btn--block" id="pdpAdd"${status === 'out-of-stock' ? ' disabled' : ''}>Add to cart</button>
              <button class="btn btn--wa btn--block" id="pdpWa">${ico('wa')}Order on WhatsApp</button>`
           : `<button class="btn btn--pay btn--block" id="pdpBuy"${status === 'out-of-stock' ? ' disabled' : ''}>${ico('bolt')}${S.canPay() ? 'Buy now' : 'Order now'}</button>
              <button class="btn btn--ghost btn--block" id="pdpAdd"${status === 'out-of-stock' ? ' disabled' : ''}>Add to cart</button>`}
       </div>
+      ${S.byDesign(p) ? `<div class="pdp__how"><p><b>You see your design before you pay</b></p>${designSteps()}</div>` : ''}
       ${!p.quote && S.shipNote() ? `<p class="shipnote">${I.info}<span>${esc(S.shipNote())}</span></p>` : ''}
       ${arrivalLine(p, status, pt)}
       ${trustGrid(trustItems().filter(([b]) => !/WhatsApp/.test(b)), ' trust--pdp')}
@@ -1166,7 +1217,7 @@ function missingProduct() {
   </div>` : '');
 }
 
-return { profileBox, savedPicks, track, account, signBox, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
+return { payPage, designSteps, profileBox, savedPicks, track, account, signBox, orderCard, I, esc, art, card, grid, railBlock, empty, badgeOf, occasionBanner, selNow, booting,
          reviewBlock, reviewsFor, reviewOne, stars, socialLine, soldCount, pinnedReviews,
          home, shop, product, custom, wishlist, faq, about, engineering,
          searchPage, noResults, notFound, errorPage, missingProduct, lostUnicorn };

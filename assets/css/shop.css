@@ -551,6 +551,8 @@
   font-family: var(--font-display); font-size: .72rem;
   letter-spacing: .18em; text-transform: uppercase; color: var(--ink-quiet);
 }
+.cust__or { display: flex; align-items: center; gap: .8rem; font-size: .84rem; color: var(--ink-quiet); }
+.cust__or::before, .cust__or::after { content: ''; flex: 1; border-top: var(--border-w) solid var(--line-strong); }
 .cust__f { margin: 0; }
 .cust__f small { font-size: .74rem; }
 .cust__f--bad input, .cust__f--bad textarea, .cust__f--bad select,
@@ -823,6 +825,13 @@ body.no-foot .foot { display: none; }
 .receipt__end { justify-content: center; margin-top: 1.6rem; }
 .nexts { margin: 0; padding-left: 1.2rem; display: grid; gap: .7rem; font-size: .9rem; color: var(--ink-soft); }
 .nexts b { display: block; color: var(--ink-strong); }
+.nexts span { display: block; }
+.pdp__how { display: grid; gap: .7rem; margin-top: 1.1rem; }
+.done__next { max-width: 34rem; margin: 0 auto; }
+.done__next h3 { font-family: var(--font-display); font-size: 1.1rem; color: var(--ink-strong); }
+/* the page a payment link opens */
+.paypic { display: block; width: 100%; max-height: 26rem; object-fit: contain; border-radius: var(--r-s); background: var(--stage); }
+.paynote { white-space: pre-line; overflow-wrap: anywhere; color: var(--ink-soft); }
 @media (max-width: 800px) { .receipt { grid-template-columns: 1fr; } }
 .signbox { display: grid; gap: .8rem; width: min(100%, 22rem); margin: 0 auto; text-align: left; }
 .empty .signbox p, .signbox p { margin: 0; max-width: none; font-size: .9rem; color: var(--ink-soft); overflow-wrap: anywhere; }

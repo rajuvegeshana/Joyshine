@@ -710,7 +710,10 @@ li[data-state="bad"] .ad-steps__dot::after {
 }
 body.modal-open { overflow: hidden; }
 @keyframes adScrimIn { from { opacity: 0 } to { opacity: 1 } }
-.ad-modal {
+/* .ad-modal is also the full-screen backdrop of the older windows above, so
+   everything that one sets is put back here */
+.ad-modal-scrim > .ad-modal {
+  position: static; inset: auto; padding: 0; overflow: visible; place-items: normal;
   background: var(--c-surface); border-radius: var(--r-card);
   box-shadow: var(--shadow-2); width: 100%; max-width: 640px;
   max-height: 90dvh; display: flex; flex-direction: column;

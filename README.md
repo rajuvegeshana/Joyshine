@@ -196,6 +196,18 @@ ID and the secret, so change the ID on the shop and both values in Supabase.
 Start with **test** keys and Razorpay's test card, check the order arrives in
 the panel marked *paid*, then swap all three secrets and the Key ID for live ones.
 
+### Payment links
+
+For designs agreed on WhatsApp. The owner makes a link in the panel under
+Requests; it opens `#/pay/<code>`. The price is read from the `pay_links` table
+by the `pay` function, so a browser cannot change it, and one link makes one
+paid order.
+
+1. Run `supabase/schema-17-payment-links.sql`.
+2. Deploy `pay` again.
+
+The buttons stay hidden in the panel until the table exists.
+
 ## 4b. Customer accounts
 
 Customers sign in and see their orders at `#/account`. There are two ways in,
