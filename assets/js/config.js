@@ -25,11 +25,11 @@ window.JOYSHINE = {
   },
 
   /* ---- Razorpay ----------------------------------------------
-     Add your Key ID (Dashboard - Account & Settings - API Keys).
-     Until then nobody is charged on the site. Set up the `pay`
-     function first: see README section 4.                        */
+     The Key ID is public: every shop's checkout shows it. The Key
+     Secret is not, and never goes in a file. Put REPLACE_ME back
+     here to turn online payment off everywhere at once.          */
   razorpay: {
-    keyId: 'rzp_test_REPLACE_ME',
+    keyId: 'rzp_live_UIaKjYO606GZ8h',
     themeColor: '#9b7bff',
   },
 

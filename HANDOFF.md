@@ -343,8 +343,8 @@ Nothing here can be invented. Each one blocks something real.
 1. **The real catalogue.** One product exists. Everything else on the shop is
    placeholder art with invented prices. Fastest route: Publish → Download
    products.xlsx → fill it in → upload it back.
-2. **Razorpay and Google sign-in set-up.** The code is finished and switched
-   off. The steps are in `README.md` §4 and §4b. Emailed codes are on: they go
+2. **Google sign-in set-up.** The code is finished and switched off. The steps
+   are in `README.md` §4b. Razorpay runs on live keys (§4). Emailed codes are on: they go
    out through Resend (100 a day on the free plan), and Supabase stops at 30 an
    hour unless its rate limit is raised. The Resend key lives only in Supabase.
 3. **Nine lunar festival dates** — Holi, Ugadi, Eid, Raksha Bandhan, Ganesh

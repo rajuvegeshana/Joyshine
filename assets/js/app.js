@@ -1427,7 +1427,9 @@ async function payNow() {
     new window.Razorpay({
       key: o.key, order_id: o.order_id, amount: o.amount, currency: CFG.currency,
       name: CFG.brand.name, description: `Order ${o.ref}, ${t.pickup ? 'you collect it' : t.free ? 'free shipping' : `includes ${money(t.ship)} shipping`}`,
-      prefill: { name: who.name, contact: who.phone, email: who.email },
+      /* a number Razorpay accepts skips its contact page. It ignores made-up
+         ones such as 9876543210, so a test with those still shows the page */
+      prefill: { name: who.name, contact: '+91' + String(who.phone).replace(/\D/g, '').slice(-10), email: who.email },
       theme: { color: CFG.razorpay.themeColor },
       modal: { ondismiss: ready },
       handler: r => { ready(); paid(o, r, items, t, row, pics); },

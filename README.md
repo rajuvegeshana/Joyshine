@@ -184,7 +184,14 @@ signature. Do these in order; the shop offers WhatsApp only until the last one.
    `payment.captured`, with a long made-up secret. Save the same secret in
    Supabase as `RAZORPAY_WEBHOOK_SECRET`. This catches a customer who pays and
    closes the page early.
-5. Panel → Shop & contact → Razorpay Key ID, then Publish. Pay buttons appear.
+5. Put the Key ID in `razorpay.keyId` in `assets/js/config.js`, or in Panel →
+   Shop & contact → Razorpay Key ID, then Publish. Pay buttons appear. A Key ID
+   published from the panel wins over the one in the file.
+
+**Done on 31 December 2026, with live keys.** To stop taking payments online,
+publish `REPLACE_ME` as the Key ID in the panel: the shop goes back to orders
+without payment at once. Regenerating the keys in Razorpay changes both the Key
+ID and the secret, so change the ID on the shop and both values in Supabase.
 
 Start with **test** keys and Razorpay's test card, check the order arrives in
 the panel marked *paid*, then swap all three secrets and the Key ID for live ones.

@@ -942,7 +942,7 @@ function orderCard(o) {
 const FAQ = [
   ['Orders', [
     /* a function, so it is read after the owner's settings have loaded */
-    ['How do I order?', () => (S.canPay() ? 'Here on the website. Press Buy now, or fill your cart, then give us your address and pay by UPI, card, wallet or netbanking through Razorpay.'
+    ['How do I order?', () => (S.canPay() ? 'Here on the website. Press Buy now, or fill your cart, then give us your address and pay by UPI, card or netbanking through Razorpay.'
       : 'Here on the website. Press Order now, or fill your cart, then give us your address and place the order. You pay nothing at that point: we contact you to confirm it and arrange payment.')
       + (window.PRODUCTS.some(S.byWhatsApp) ? ' A few pieces are ordered on WhatsApp instead, and their page says so.' : '')],
     ['How can I track my order?', () => (window.ACCOUNT.on() ? 'If you were signed in when you ordered, open Your orders from the person icon at the top. ' : '') + (CFG.tracking?.guest ? 'Otherwise open Track an order at the foot of the page, with your order number and mobile number. ' : '') + 'We send the courier tracking link on WhatsApp the day it ships. Reply to that thread any time for an update.'],
