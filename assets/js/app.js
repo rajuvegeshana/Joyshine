@@ -609,21 +609,18 @@ async function codeStillGood(items, to) {
 function openPanel(sel) {
   $('#scrim').classList.add('on');
   $(sel).classList.add('on');
-  document.body.style.overflow = 'hidden';
   setTimeout(() => $(sel + ' [data-focus]')?.focus?.(), 360);
 }
 function closePanels() {
   $('#scrim').classList.remove('on');
   $$('.panel').forEach(p => p.classList.remove('on'));
   $('#searchWrap').classList.remove('on');
-  document.body.style.overflow = '';
 }
 
 /* ===== SEARCH ============================================= */
 function openSearch() {
   $('#searchWrap').classList.add('on');
   $('#scrim').classList.add('on');
-  document.body.style.overflow = 'hidden';
   paintSearch('');
   setTimeout(() => $('#q').focus(), 120);
 }

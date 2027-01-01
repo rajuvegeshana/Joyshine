@@ -191,7 +191,12 @@
   background: var(--scrim); backdrop-filter: blur(3px);
   opacity: 0; pointer-events: none; transition: opacity .35s var(--ease);
 }
-.scrim.on { opacity: 1; pointer-events: auto; }
+.scrim.on { opacity: 1; pointer-events: auto; touch-action: none; }
+/* The page behind stays put while the cart, the order form or search is
+   open. Hung on the scrim because every one of them switches it on, so a
+   new way of opening or closing a panel cannot leave the page stuck.
+   The gutter keeps the page from jumping sideways as its scrollbar goes. */
+html:has(.scrim.on, .welcome.on) { overflow: hidden; scrollbar-gutter: stable; }
 
 .panel {
   position: fixed; z-index: 100; top: 0; right: 0; bottom: 0;
