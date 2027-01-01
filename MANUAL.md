@@ -97,17 +97,31 @@ never guessed, never typed in. Under 150 g a spool is flagged. When you add one,
 tick the box and its price is recorded under Money out at the same time, so it
 counts against your takings without a second trip.
 
-**Billing.** Write up anything you sell, whether it came through the shop or
-somebody walked in. Pick a product and its name and price fill themselves in, or
+**Billing.** An order paid on the website writes its own bill, marked *from the
+website*. Cancel the order and its bill is cancelled too. Press **Filament** on
+such a bill to record the grams and the spool, or that spool never goes down. For
+anything else you sell, and for orders paid to you directly, write the bill here. Pick a product and its name and price fill themselves in, or
 type your own line. Record the grams it took and which spool they came from and
 the bill tells you what the filament in it cost and what share of the price that
 is — the number that tells you whether a thing is worth printing. Every bill
 prints on one page.
 
-**Money out.** Eleven categories, a receipt you can photograph, and a chart of
+**Money out.** A parcel booked with Shadowfax adds its own cost, and cancelling
+the booking takes it away again. So do not also record money you add to the
+Shadowfax wallet, or it counts twice. Two things you still add yourself:
+Razorpay's fee, and anything Shadowfax charges later, such as a return.
+
+Eleven categories, a receipt you can photograph, and a chart of
 where the year went. Receipts live in a private bucket: they are fetched with
 your session and shown from memory, never on a public link, because a receipt
 carries your supplier and your prices.
+
+**Backup.** Every Sunday the shop keeps a copy of its records for eight weeks:
+products, orders, bills, money out, requests, reviews and settings. That covers a
+mistake, such as deleting the wrong thing. It sits in the same account, so once a
+month press **Download a backup** on the dashboard and keep the file somewhere
+private. It holds your customers' names, numbers and addresses. Photos are not in
+it, and neither are the addresses customers save in their accounts.
 
 **The dashboard** adds it all up: whether the shop is answering and how quickly,
 when it was last published, what look it is wearing, takings and spending this
@@ -335,8 +349,8 @@ use another courier, type its name, number and link in the boxes underneath.
 
 The customer is emailed when it ships and when it arrives, if they gave an email
 address or have an account. You are emailed when a delivery fails, a parcel is
-coming back, Shadowfax cancels a booking, the wallet is empty, or tracking stops
-answering. Emails are sent once and not tried again, so the panel is the record.
+coming back, Shadowfax cancels a booking, the wallet is empty, tracking stops
+answering, or a booked parcel has not been collected after two days. Emails are sent once and not tried again, so the panel is the record.
 
 Booked by mistake? **Cancel the booking** works until the rider has collected it.
 **Practice mode** in the box means no rider comes and nothing is charged.

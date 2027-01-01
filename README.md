@@ -277,6 +277,8 @@ Each part stays switched off until it is set up, and the shop works without it.
    in the Vault (`resend_orders`), deploy `shadowfax` again, then run
    `supabase/schema-18-courier-autopilot.sql`. How to stop it is at the top of
    that file.
+   **Bills, courier costs, the not-collected alert and the weekly backup.** Run
+   `supabase/schema-19-books-and-backup.sql` after that.
 4. **WhatsApp sign-in.** Needs the number on Meta's WhatsApp Business Platform.
    Deploy `supabase/functions/wa/index.ts` as `wa`, Verify JWT **off**, and add
    the five secrets listed at the top of that file. In Meta, set the webhook to

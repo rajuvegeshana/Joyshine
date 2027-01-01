@@ -40,21 +40,23 @@ const MATERIALS = ['PLA', 'PLA+', 'Silk PLA', 'PETG', 'PGLA', 'ABS', 'TPU', 'Res
 const PAID = ['Cash', 'UPI', 'Razorpay', 'Bank transfer', 'WhatsApp / pay later'];
 
 /* everything the workshop knows, fetched once per visit */
-let W = { filaments: [], left: {}, bills: [], expenses: [], orders: [], at: 0 };
+let W = { filaments: [], left: {}, bills: [], expenses: [], orders: [], backups: null, at: 0 };
 
 async function pull(force) {
   if (!inn()) return W;
   if (!force && Date.now() - W.at < 20000) return W;
-  const [filaments, left, bills, expenses, orders] = await Promise.all([
+  const [filaments, left, bills, expenses, orders, backups] = await Promise.all([
     CLOUD().rows('filaments?select=*&order=bought_on.desc&limit=400'),
     CLOUD().rows('filament_left?select=*'),
     CLOUD().rows('bills?select=*&order=billed_on.desc&limit=500'),
     CLOUD().rows('expenses?select=*&order=spent_on.desc&limit=500'),
     CLOUD().rows('orders?select=id,ref,created_at,status,channel,payment_id,totals,items,customer&order=created_at.desc&limit=200'),
+    /* null, not empty, where schema-19 has not been run: no card rather than a false alarm */
+    CLOUD().rows('backups?select=id,made_at,kind,counts,downloaded_at&order=made_at.desc&limit=20').catch(() => null),
   ]);
   W = {
     filaments: filaments || [], bills: bills || [], expenses: expenses || [],
-    orders: orders || [], left: {}, at: Date.now(),
+    orders: orders || [], backups, left: {}, at: Date.now(),
   };
   for (const r of left || []) W.left[r.id] = r;
   return W;
@@ -115,8 +117,8 @@ async function dash() {
     <div class="ad-cards">
       <div class="ad-card">
         <h3>Money</h3>
-        <p class="ad-p">Counted from the bills and expenses you have written down — not from the shop's
-          own orders, which are listed separately below. Write a bill for a shop order and it counts once.</p>
+        <p class="ad-p">Counted from Billing and Money out. An order paid on the website writes its own bill,
+          and a booked parcel adds its own cost. Razorpay's fee is not in here unless you record it.</p>
         <div class="ad-stats">
           <div><b>${money(takingsM)}</b><span>billed this month</span></div>
           <div><b>${money(spendM)}</b><span>spent this month</span></div>
@@ -176,7 +178,52 @@ async function dash() {
         <p class="ad-hint" style="margin-top:.7rem">Razorpay's own dashboard holds the settlement dates and
           refunds. This panel never sees your Razorpay secret, so it cannot read them.</p>
       </div>
+      ${backupCard()}
     </div>`;
+}
+
+/* ---- the backup ------------------------------------------
+   The copies sit in the same database as the originals. That covers a
+   mistake, not losing the account, so the card keeps asking for a copy
+   to be taken off it. */
+const age = d => Math.floor((Date.now() - new Date(d)) / 864e5);
+const ago = d => { const n = age(d); return n < 1 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+function backupCard() {
+  if (!W.backups) return '';
+  const last = W.backups[0], c = last?.counts || {};
+  const taken = W.backups.map(b => b.downloaded_at).filter(Boolean).sort().pop();
+  const weekly = W.backups.find(b => b.kind === 'weekly');
+  const late = !weekly || age(weekly.made_at) > 8, old = !taken || age(taken) > 30;
+  return `<div class="ad-card">
+      <h3>Backup</h3>
+      <div class="ad-list">
+        <div><b>Last copy</b><span class="${late ? 'bad' : ''}">${last ? `${day(last.made_at)}, ${ago(last.made_at)}` : 'none yet'}</span></div>
+        ${last ? `<div><b>What is in it</b><span>${+c.orders || 0} orders, ${+c.products || 0} products, ${+c.bills || 0} bills, ${+c.expenses || 0} under Money out</span></div>` : ''}
+        <div><b>Saved to your computer</b><span class="${old ? 'bad' : ''}">${taken ? ago(taken) : 'not yet'}</span></div>
+      </div>
+      <p class="ad-hint" style="margin-top:.7rem">${late && last ? 'The weekly copy has stopped. ' : ''}A copy is kept every Sunday, for eight weeks.
+        Download one each month and keep it somewhere private: it holds your customers' names, numbers and addresses. Photos are not in it.</p>
+      <div class="ad-btns">
+        <button class="ad-btn ad-btn--primary ad-btn--sm" data-w="bkget">Download a backup</button>
+      </div>
+    </div>`;
+}
+
+/* a fresh copy each time, so what is downloaded is never a week old */
+async function getBackup(btn) {
+  btn.disabled = true;
+  try {
+    const id = await CLOUD().rpc('back_up_now');
+    const row = (await CLOUD().rows(`backups?select=made_at,counts,data&id=eq.${+id}`))?.[0];
+    if (!row?.data) throw new Error('The backup could not be read. Try again.');
+    const url = URL.createObjectURL(new Blob([JSON.stringify(row)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `joyshine-backup-${today()}.json` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    await CLOUD().update('backups', 'id=eq.' + +id, { downloaded_at: new Date().toISOString() });
+    toast('Backup downloaded. Keep it somewhere private');
+    await dash();
+  } catch (e) { btn.disabled = false; toast(e.message); }
 }
 
 /* the strip along the top: is the shop up, and when did it last change */
@@ -332,7 +379,7 @@ async function paintBilling() {
 
   box.innerHTML = `
     <div class="ad-head"><div><h2>Billing</h2>
-      <p>Write up anything you sell, whether it came through the shop or somebody walked in.
+      <p>Orders paid on the website are written here by themselves. Write up anything else you sell.
         This is your own record — it is never shown to anyone.</p></div></div>
 
     <div class="ad-stats">
@@ -386,11 +433,12 @@ async function paintBilling() {
             <b>${esc(b.ref || '—')}</b>
             <span>${day(b.billed_on)}${b.customer ? ' · ' + esc(b.customer) : ''}
               · ${(b.items || []).length} line${(b.items || []).length === 1 ? '' : 's'}${
-              +b.grams ? ' · ' + grams(b.grams) : ''}</span>
+              +b.grams ? ' · ' + grams(b.grams) : ''}${b.order_id ? ' · from the website' : ''}</span>
           </div>
           <div class="ad-row2__end">
             <b>${money2(b.total)}</b>
             <span class="ad-pill ${b.status === 'paid' ? 'ad-pill--live' : 'ad-pill--need'}">${esc(b.status)}</span>
+            ${b.order_id && b.status !== 'cancelled' ? `<button class="ad-o__more" data-w="bfil" data-id="${b.id}">Filament</button>` : ''}
             <button class="ad-o__more" data-w="bprint" data-id="${b.id}">Print</button>
             <button class="ad-o__more ad-o__more--warn" data-w="bdel" data-id="${b.id}">Delete</button>
           </div>
@@ -440,6 +488,30 @@ function paintBillTotal() {
       ${total ? Math.round(cost / total * 100) : 0}% of the bill</b></div>` : ''}`;
 }
 
+/* A bill the shop wrote cannot know what the print weighed, and without
+   that the spool never goes down. */
+function filamentForm(id) {
+  const row = $(`[data-bid="${id}"]`), b = W.bills.find(x => x.id === id); if (!row || !b) return;
+  const open = row.nextElementSibling;
+  if (open?.matches('[data-bfil]')) { open.remove(); return; }
+  const spools = W.filaments.filter(f => !f.archived || f.id === b.spool_id);
+  row.insertAdjacentHTML('afterend', `<div class="ad-row2" data-bfil="${id}">
+      <label class="ad-field"><span>Filament used (grams)</span><input type="number" min="0" step="0.1" data-bf="grams" value="${+b.grams || ''}"></label>
+      <label class="ad-field"><span>From which spool</span><select data-bf="spool"><option value="">not recorded</option>
+        ${spools.map(f => `<option value="${f.id}"${f.id === b.spool_id ? ' selected' : ''}>${esc([f.brand, f.material, f.colour].filter(Boolean).join(' '))}${
+          f.spool_code ? ' · ' + esc(f.spool_code) : ''}</option>`).join('')}</select></label>
+      <button class="ad-btn ad-btn--primary ad-btn--sm" data-w="bfsave" data-id="${id}">Save</button></div>`);
+  $(`[data-bfil="${id}"] input`)?.focus();
+}
+async function saveFilament(id) {
+  const f = $(`[data-bfil="${id}"]`), g = +f.querySelector('[data-bf="grams"]').value;
+  if (!(g >= 0)) { toast('How many grams?'); return; }
+  try {
+    await CLOUD().update('bills', 'id=eq.' + id, { grams: g, spool_id: f.querySelector('[data-bf="spool"]').value || null });
+    toast('Saved'); await paintBilling();
+  } catch (e) { toast(e.message); }
+}
+
 /* ===========================================================
    MONEY OUT
    =========================================================== */
@@ -464,7 +536,8 @@ async function paintExpenses() {
   box.innerHTML = `
     <div class="ad-head"><div><h2>Money out</h2>
       <p>Every rupee that leaves — filament, packaging, postage, electricity, fees. Keep this honest and
-        the dashboard's profit figure means something.</p></div></div>
+        the dashboard's profit figure means something. A parcel booked with Shadowfax adds its own cost,
+        so do not record money you add to the Shadowfax wallet as well.</p></div></div>
 
     <div class="ad-stats">
       <div><b>${money(sum(month))}</b><span>this month</span></div>
@@ -509,7 +582,7 @@ async function paintExpenses() {
       <div class="ad-rows">
         ${W.expenses.map(e => `<div class="ad-row2" data-eid="${e.id}">
           <div><b>${esc((CATEGORIES.find(c => c[0] === e.category) || [, e.category])[1])}</b>
-            <span>${day(e.spent_on)}${e.vendor ? ' · ' + esc(e.vendor) : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></div>
+            <span>${day(e.spent_on)}${e.vendor ? ' · ' + esc(e.vendor) : ''}${e.note ? ' · ' + esc(e.note) : ''}${e.order_id ? ' · added by itself' : ''}</span></div>
           <div class="ad-row2__end">
             <b>${money2(e.amount)}</b>
             ${e.bill_url ? `<button class="ad-o__more" data-w="ebill" data-id="${e.id}">Bill</button>` : ''}
@@ -690,9 +763,12 @@ function wire(t) {
     return true;
   }
   if (act === 'badd')   { addBill(); return true; }
+  if (act === 'bfil')   { filamentForm(id); return true; }
+  if (act === 'bfsave') { saveFilament(id); return true; }
+  if (act === 'bkget')  { getBackup(el); return true; }
   if (act === 'bprint') { printBill(id); return true; }
   if (act === 'bdel')   {
-    if (confirm('Delete this bill? Your records will no longer show it.'))
+    if (confirm('Delete this bill? Your records will no longer show it, and a bill from the website is not written again.'))
       CLOUD().remove('bills', 'id=eq.' + id).then(() => paintBilling());
     return true;
   }

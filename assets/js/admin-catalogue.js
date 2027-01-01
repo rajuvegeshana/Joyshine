@@ -1106,6 +1106,7 @@ function sendHTML(o) {
       <div class="ad-list"><div><b>Booked</b><span>${esc(s.courier)} · ${esc(s.awb)}</span></div>
         ${s.cost != null ? `<div><b>Courier cost</b><span>${rupees(s.cost)}, the customer paid ${rupees(charged)}</span></div>` : ''}
         ${s.pickup ? `<div><b>Pickup</b><span>${esc(s.pickup)}</span></div>` : ''}</div>
+      ${s.note ? `<p class="ad-err">${esc(s.note)}</p>` : ''}
       <div class="ad-btns">
         <button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shlabel">Open the label</button>
         ${sfx || s.pickup ? '' : '<button class="ad-btn ad-btn--ghost ad-btn--sm" data-x="shpickup">Ask for pickup</button>'}

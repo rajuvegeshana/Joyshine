@@ -193,6 +193,20 @@ update arriving twice is one email. A failed send is not retried. The panel's
 one press compares Shadowfax's price with the shop's own PIN code table and stops if
 it is higher, so changing the shipping prices also moves that limit.
 
+**The books and the backup** (`schema-19-books-and-backup.sql`). A trigger on
+`orders` writes one bill at the moment `paid_at` is set, and one on `shipments`
+writes the courier's charge to `expenses`. Both carry `order_id`, which is unique,
+and both swallow their own errors: a payment must never fail because of a bill.
+They act only on the change itself, so a row the owner deletes stays deleted.
+`still_waiting` runs at 37 minutes past each hour, in the daytime in India.
+`make_backup` runs on Sundays and keeps eight copies in `backups`.
+
+To put something back, in the SQL editor: `select id, made_at, counts from
+public.backups order by made_at desc;` then `select public.put_back(12, 'products');`.
+It adds rows that are missing and never overwrites one that exists. Put `orders`
+back before `shipments`. A downloaded file has the same shape under `data`; insert
+it as a new row in `backups` first.
+
 Why booking is a button and not automatic: creating an order in Shiprocket can
 also book a courier and take money, and the box cannot be changed reliably
 afterwards. So nothing goes there until the packed parcel has been weighed.

@@ -195,6 +195,7 @@ const rows    = path            => req('GET', path);
 const upsert  = (table, body, key = 'id') => req('POST', `${table}?on_conflict=${key}`, Array.isArray(body) ? body : [body]);
 const update  = (table, q, b)   => req('PATCH', `${table}?${q}`, b);
 const remove  = (table, q)      => req('DELETE', `${table}?${q}`);
+const rpc     = (name, b = {})  => req('POST', 'rpc/' + name, b);
 
 /* ---- setup check ------------------------------------------
    Proves the wiring is right instead of leaving you to hope.
@@ -283,5 +284,5 @@ async function diagnose() {
 
 return { ready, signIn, signOut, refresh, user, signedIn, read, write, diagnose,
          sendRecovery, recoveryInUrl, setPassword,
-         rows, upsert, update, remove, fn, uploadImage };
+         rows, upsert, update, remove, rpc, fn, uploadImage };
 })();
