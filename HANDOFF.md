@@ -184,6 +184,15 @@ number beforehand, as their guide suggests, returns an empty list for this
 account.) The pickup address is
 the owner's home: it lives in the secrets, never in a file or the settings row.
 
+**What runs by itself** (`schema-18-courier-autopilot.sql`). `pg_cron` calls the
+function's `sweep` at seven minutes past each hour. `sweep` needs no password:
+`due_parcels` hands out each parcel at most once in 50 minutes, 20 at a time,
+whoever asks. Triggers on `orders` and `shipments` send the emails through
+`mail_once`, which keeps a key per piece of news in `mail_log`, so the same
+update arriving twice is one email. A failed send is not retried. The panel's
+one press compares Shadowfax's price with the shop's own PIN code table and stops if
+it is higher, so changing the shipping prices also moves that limit.
+
 Why booking is a button and not automatic: creating an order in Shiprocket can
 also book a courier and take money, and the box cannot be changed reliably
 afterwards. So nothing goes there until the packed parcel has been weighed.

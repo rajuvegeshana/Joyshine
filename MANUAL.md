@@ -324,11 +324,19 @@ use another courier, type its name, number and link in the boxes underneath.
 
 **Once Shadowfax is connected to the panel**, the box books for you instead:
 
-1. Weigh the packed parcel, type the weight and press **Get the price**. Free.
-2. Press **Book**, then press again to agree to the price. It comes out of your
-   Shadowfax wallet, and the tracking number fills itself in.
-3. Press **Open the label**, print it and stick it on. A rider collects it.
-4. The status moves to *shipped* and *delivered* by itself.
+1. Weigh the packed parcel and type the weight.
+2. Press **Packed, book courier**. That books the rider, takes the price from
+   your Shadowfax wallet, marks the order *packed* and opens the label. It stops
+   and asks first if the price is higher than usual, the order is not paid, or
+   Shadowfax has a warning. To see the price first, press **Get the price**.
+3. Print the label and stick it on. A rider collects it.
+4. The status moves to *shipped* and *delivered* by itself. Every hour the shop
+   also asks Shadowfax about each parcel, in case an update went missing.
+
+The customer is emailed when it ships and when it arrives, if they gave an email
+address or have an account. You are emailed when a delivery fails, a parcel is
+coming back, Shadowfax cancels a booking, the wallet is empty, or tracking stops
+answering. Emails are sent once and not tried again, so the panel is the record.
 
 Booked by mistake? **Cancel the booking** works until the rider has collected it.
 **Practice mode** in the box means no rider comes and nothing is charged.

@@ -1,10 +1,11 @@
 // ===========================================================
 // SHADOWFAX — books and follows parcels with Shadowfax 360.
 //
-// Three kinds of caller, and each may do only its own part:
+// Four kinds of caller, and each may do only its own part:
 //   the owner's panel   price a parcel, book it, label, cancel
 //   Shadowfax           report where a parcel is
 //   a customer's page   ask for a fresh look, at most twice an hour
+//   the database clock  have every parcel on its way looked at, hourly
 //
 // It talks to Shadowfax's practice system until SFX_LIVE says yes.
 // There, no rider comes and no money moves. After that, `book` spends
@@ -223,9 +224,9 @@ async function parcel(awb: string) {
   throw new Refuse('Shadowfax could not look this parcel up just now. It said: ' + why(d) + ' / ' + JSON.stringify(all.d).slice(0, 160));
 }
 
-async function record(o: any, awb: string, cost: number | null, promised: unknown) {
+async function record(o: any, awb: string, cost: number | null, promised: unknown, more = {}) {
   await saveShipment(o.id, { state: 'booked', awb, courier: NAME(), note: null, ...(cost == null ? {} : { cost }) });
-  await db('PATCH', `orders?id=eq.${o.id}`, { courier: NAME(), tracking_no: awb, tracking_url: TRACK, eta: dayOf(promised) });
+  await db('PATCH', `orders?id=eq.${o.id}`, { courier: NAME(), tracking_no: awb, tracking_url: TRACK, eta: dayOf(promised), ...more });
 }
 
 async function book(b: any) {
@@ -233,6 +234,7 @@ async function book(b: any) {
   mustBeSendable(o);
   if (!(agreed > 0)) throw new Refuse('Get the price first.');
   if (!live() && o.paid_at) throw new Refuse('Shadowfax is in practice mode, so a paid order cannot be booked. No rider would come.');
+  const packed = b.packed === true && ['new', 'printing'].includes(o.status) ? { status: 'packed' } : {};
   const before = await shipmentOf(o.id);
   const claim = await rpc('claim_shipment', { p_order: o.id, p_box: { g } });
   if (!claim?.order_id) {
@@ -244,7 +246,7 @@ async function book(b: any) {
     if (o.tracking_no) {
       const was = await parcel(o.tracking_no);
       if (!was || ourRef(was.order_details.client_order_id) !== o.ref) throw new Refuse('This order has a tracking number already.');
-      await record(o, o.tracking_no, null, was.order_details.promised_delivery_date);
+      await record(o, o.tracking_no, null, was.order_details.promised_delivery_date, packed);
       return { already: true };
     }
     /* Shadowfax knows an order number again for five minutes. Later than that,
@@ -265,14 +267,14 @@ async function book(b: any) {
     const { ok, d } = got;
     await saveShipment(o.id, { box: { g } });
     if (ok && d.message === 'Success' && d.data?.awb_number) {
-      await record(o, String(d.data.awb_number), now, d.data.promised_delivery_date);
+      await record(o, String(d.data.awb_number), now, d.data.promised_delivery_date, packed);
       return { ok: true };
     }
     const has = text(d.AWB, 25);
     if (has && ourRef(text(d.COID, 100)) === o.ref) {
       const was = await parcel(has);
       if (was && GONE.includes(was.order_details.status)) throw new Refuse('This order was cancelled with Shadowfax a moment ago. Wait five minutes, then book again.');
-      await record(o, has, now, was?.order_details.promised_delivery_date);
+      await record(o, has, now, was?.order_details.promised_delivery_date, packed);
       return { already: true };
     }
     throw new Refuse('Not booked. Shadowfax said: ' + why(d));
@@ -309,10 +311,10 @@ async function cancel(b: any) {
   return { ok: true };
 }
 /* cancelled with the courier, not by the customer: the order can be booked again */
-async function release(awb: string) {
+async function release(awb: string, note = 'The courier booking was cancelled. You can book again.') {
   const a = encodeURIComponent(awb);
   await db('PATCH', `shipments?awb=eq.${a}&state=eq.booked`, { state: 'ready', awb: null, cost: null,
-    note: 'The courier booking was cancelled. You can book again.', updated_at: new Date().toISOString() });
+    note, updated_at: new Date().toISOString() });
   await db('PATCH', `orders?tracking_no=eq.${a}`, { courier: null, tracking_no: null, tracking_url: null, eta: null });
 }
 
@@ -330,6 +332,7 @@ const SAY: Record<string, string> = {
 const MOVING = ['picked', 'recd_at_rev_hub', 'recd_at_fwd_hub', 'recd_at_fwd_dc', 'assigned_for_delivery', 'ofd', 'cid', 'nc', 'na', 'on_hold', 'reopen_ndr', 'delivered'];
 const BACK = ['rts', 'rts_in_process', 'rts_nd', 'rts_d', 'rto', 'rto_nd', 'rto_d', 'lost'];
 const GONE = ['cancelled_by_customer'];
+const THEIRS = 'Shadowfax cancelled this booking. You can book again.';
 
 /* a time with no zone is Indian; one from the future is a zone mistake at their end */
 function when(s: unknown, future = false) {
@@ -360,7 +363,7 @@ async function look(awb: string, ref: string) {
   const d = await parcel(awb);
   if (!d) return false;
   const now = text(d.order_details.status, 60);
-  if (GONE.includes(now)) { await release(awb); return true; }
+  if (GONE.includes(now)) { await release(awb, THEIRS); return true; }
   const known = await seen(awb, ref), eta = dayOf(d.order_details.promised_delivery_date);
   const scans = (Array.isArray(d.tracking_details) ? d.tracking_details : []).filter((a: any) => SAY[a.status_id]).slice(-40);
   for (const a of scans) await tell(awb, ref, a.status_id, when(a.created), a.location, eta, known);
@@ -368,10 +371,24 @@ async function look(awb: string, ref: string) {
   return scans.length > 0;
 }
 
+/* One parcel that cannot be looked up must not stop the rest. */
+async function sweep() {
+  const due: { awb: string; ref: string }[] = await rpc('due_parcels', {}) || [], all = due.length;
+  let failed = 0, last = '';
+  const one = async () => {
+    for (let p = due.shift(); p; p = due.shift()) {
+      try { await look(p.awb, p.ref || ''); }
+      catch (e) { failed++; last = e instanceof Refuse ? e.message : 'Shadowfax did not answer.'; console.error(e); }
+    }
+  };
+  await Promise.all([one(), one(), one(), one()]);
+  if (all && failed === all) await rpc('courier_silent', { p_why: last });
+}
+
 async function hook(e: any) {
   const awb = text(e.awb_number, 25), code = text(e.event, 60), ref = ourRef(text(e.order_id, 60));
   if (!/^[A-Za-z0-9]+$/.test(awb) || (e.type && e.type !== 'FWD')) return reply(200, { ok: true });
-  if (GONE.includes(code)) await release(awb);
+  if (GONE.includes(code)) await release(awb, THEIRS);
   else await tell(awb, /^JS-[A-Z0-9]{4,12}$/.test(ref) ? ref : '', code, when(e.event_timestamp), e.current_location, null, await seen(awb, ref));
   return reply(200, { ok: true });
 }
@@ -394,6 +411,12 @@ export async function handle(req: Request) {
       const ref = text(b.ref, 40).toUpperCase();
       const awb = /^JS-[A-Z0-9]{4,12}$/.test(ref) ? await rpc('due_for_check', { p_ref: ref }) : null;
       if (awb) await look(awb, ref);
+      return reply(200, { ok: true });
+    }
+
+    if (b?.action === 'sweep') {
+      /* no password: the database hands out each parcel once an hour, whoever asks */
+      await sweep();
       return reply(200, { ok: true });
     }
 
